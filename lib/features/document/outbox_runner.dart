@@ -9,8 +9,8 @@ import 'background_outbox.dart';
 import 'document_service.dart';
 
 /// Sends pending documents while the app is open: at start, every minute
-/// and when the app comes back to the foreground; and schedules the
-/// background outbox for when it's closed (docs/DESIGN.md §5)
+/// and when the app comes back to the foreground; and, on phones, schedules
+/// the background outbox for when it's closed (docs/DESIGN.md §5)
 class OutboxRunner extends ConsumerStatefulWidget {
   const OutboxRunner({super.key, required this.child});
 

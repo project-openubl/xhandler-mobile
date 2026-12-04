@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../app_log.dart';
+import '../../platform.dart';
+import '../../share_files.dart';
 import '../../src/rust/api/error.dart';
 import '../../src/rust/api/sunat.dart';
 import '../../strings.dart';
@@ -60,16 +62,16 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
       showMessage(anchor, Strings.noErrorLog);
       return;
     }
-    final box = anchor.findRenderObject() as RenderBox?;
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(log.path, mimeType: 'text/plain')],
-        fileNameOverrides: ['xhandler-errores.log'],
-        sharePositionOrigin: box == null
-            ? null
-            : box.localToGlobal(Offset.zero) & box.size,
-      ),
-    );
+    try {
+      await shareFiles(
+        [XFile(log.path, mimeType: 'text/plain')],
+        names: ['xhandler-errores.log'],
+        anchor: anchor,
+      );
+    } on Object catch (error, stack) {
+      AppLog.error('Error log', error, stack);
+      if (anchor.mounted) showMessage(anchor, Strings.unexpectedError);
+    }
   }
 
   @override
@@ -99,7 +101,9 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
             // Its own context anchors the share sheet on iPads
             builder: (anchor) => OutlinedButton(
               onPressed: () => _shareLog(anchor),
-              child: const Text(Strings.shareErrorLog),
+              child: Text(
+                isDesktop ? Strings.saveErrorLog : Strings.shareErrorLog,
+              ),
             ),
           ),
         ],

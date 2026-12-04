@@ -1,9 +1,9 @@
 # xhandler-mobile — Design
 
-Personal mobile app (Android/iOS) for a company to create, sign and send SUNAT
-electronic documents, deliver them to its customers, and keep them backed up.
-Built with Flutter on top of the Rust libraries of
-[xhandler-rust](https://github.com/project-openubl/xhandler-rust).
+Personal app (Android/iOS, and Linux, Windows and macOS desktops) for a
+company to create, sign and send SUNAT electronic documents, deliver them to
+its customers, and keep them backed up. Built with Flutter on top of the Rust
+libraries of [xhandler-rust](https://github.com/project-openubl/xhandler-rust).
 
 License: Apache-2.0. UI language: Spanish (Peru). Status: in development, see §13.
 
@@ -38,6 +38,7 @@ License: Apache-2.0. UI language: Spanish (Peru). Status: in development, see §
 | Distribution | Google Play + App Store under the OpenUBL organization |
 | Min OS | Android 8 (API 26), iOS 15 |
 | Signer | xsigner rewritten in pure Rust (Phase 0), no OpenSSL/libxml2 |
+| Desktop | Linux, Windows, macOS. Same app; no background outbox (pending documents go while it's open), no notifications, files are saved instead of shared (§8), no app lock on Linux |
 
 ---
 
@@ -361,6 +362,7 @@ Attachments: PDF + XML (+ CDR optional).
 | Email, Outlook/M365 | Microsoft login + Graph `Mail.Send` |
 | Email, other | SMTP + app password (`mailer`) |
 | Anything else (WhatsApp, Telegram, Signal, Drive, Files…) | System share sheet (`share_plus`) |
+| Desktops | Saved to a file the user picks; not logged, since it hasn't reached the customer |
 
 Email subject/body templates per company (`{tipo} {serie}-{numero} de {razon_social}`).
 Every delivery is logged in `delivery`.
@@ -474,7 +476,7 @@ xhandler-mobile/
 │       ├── delivery/ (smtp, share)
 │       ├── backup/  reports/
 ├── test/  integration_test/
-├── android/  ios/
+├── android/  ios/  linux/  macos/  windows/
 └── docs/DESIGN.md
 ```
 

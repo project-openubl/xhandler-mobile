@@ -78,10 +78,7 @@ Future<void> issueAndShowResult(
     draft: draft,
   );
   if (issued == null || !context.mounted) return;
-  final view = await showModalBottomSheet<bool>(
-    context: context,
-    builder: (_) => EmitResultSheet(status: issued.status),
-  );
+  final view = await showEmitResult(context, issued.status);
   if (!context.mounted) return;
   final navigator = Navigator.of(context);
   if (view ?? false) {
@@ -96,6 +93,19 @@ Future<void> issueAndShowResult(
     navigator.pop();
   }
 }
+
+/// Shows [EmitResultSheet]; `true` when the user wants to see the document
+Future<bool?> showEmitResult(
+  BuildContext context,
+  DocumentStatus status, {
+  String doneLabel = Strings.done,
+}) => showModalBottomSheet<bool>(
+  context: context,
+  // As tall as it needs, past the default 9/16 height cap
+  isScrollControlled: true,
+  useSafeArea: true,
+  builder: (_) => EmitResultSheet(status: status, doneLabel: doneLabel),
+);
 
 /// What happened right after issuing: the document's status and next steps.
 /// Pops `true` to view the document.
@@ -114,7 +124,8 @@ class EmitResultSheet extends StatelessWidget {
     final color = status.color(context);
     // A modal sheet reaches the bottom of the screen, behind the navigation bar
     return SafeArea(
-      child: Padding(
+      // Scrolls on short screens, e.g. a phone in landscape
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,

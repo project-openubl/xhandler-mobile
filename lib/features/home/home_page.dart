@@ -18,6 +18,7 @@ import '../document/documents_list.dart';
 import '../document/invoice_form_page.dart';
 import '../document/perception_retention_form_page.dart';
 import '../document/quick_sale_page.dart';
+import '../lock/device_auth.dart';
 import 'setup_checklist.dart';
 
 /// The active company's home, or a welcome page before the first company
@@ -267,11 +268,13 @@ class _CompanyDrawer extends ConsumerWidget {
           title: const Text(Strings.backupTitle),
           onTap: () => open(Routes.backup),
         ),
-        ListTile(
-          leading: const Icon(Icons.lock),
-          title: const Text(Strings.security),
-          onTap: () => open(Routes.security),
-        ),
+        // Linux has no system unlock dialog for the app lock
+        if (DeviceAuth.supported)
+          ListTile(
+            leading: const Icon(Icons.lock),
+            title: const Text(Strings.security),
+            onTap: () => open(Routes.security),
+          ),
         ListTile(
           leading: const Icon(Icons.palette),
           title: const Text(Strings.appearance),

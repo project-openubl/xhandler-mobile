@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_log.dart';
 import '../../data/database.dart';
+import '../../platform.dart';
 import '../../router.dart';
 import '../../strings.dart';
 import '../../widgets/form_widgets.dart';
@@ -29,6 +30,9 @@ Future<void> deliverDocument(
 ) async {
   final choice = await showModalBottomSheet<(DeliveryChannel, PdfTemplate)>(
     context: anchor,
+    // As tall as it needs, past the default 9/16 height cap
+    isScrollControlled: true,
+    useSafeArea: true,
     builder: (_) => const _DeliverySheet(),
   );
   if (choice == null || !anchor.mounted || _delivering) return;
@@ -77,12 +81,15 @@ Future<void> deliverDocument(
       case DeliveryChannel.share:
         final ready = await files();
         if (!anchor.mounted) return;
-        final shared = await shareFiles(
+        final shared = await shareDeliveryFiles(
           ready,
           subject: DeliveryService.subject(company, document),
           anchor: anchor,
         );
-        if (shared) await service.record(document, DeliveryChannel.share, null);
+        // A file saved on a desktop hasn't reached the customer yet
+        if (shared && !isDesktop) {
+          await service.record(document, DeliveryChannel.share, null);
+        }
     }
   } on MissingGuiaQrError catch (error, stack) {
     AppLog.error('Delivery', error, stack);
@@ -193,34 +200,37 @@ class _DeliverySheetState extends State<_DeliverySheet> {
     void choose(DeliveryChannel channel) =>
         Navigator.pop(context, (channel, _template));
     return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const ListTile(title: Text(Strings.pdfFormat)),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SegmentedButton<PdfTemplate>(
-              segments: [
-                for (final template in pdfTemplates)
-                  ButtonSegment(value: template, label: Text(template.name)),
-              ],
-              selected: {_template},
-              onSelectionChanged: (selected) =>
-                  setState(() => _template = selected.single),
+      // Scrolls on short screens, e.g. a phone in landscape
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ListTile(title: Text(Strings.pdfFormat)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: SegmentedButton<PdfTemplate>(
+                segments: [
+                  for (final template in pdfTemplates)
+                    ButtonSegment(value: template, label: Text(template.name)),
+                ],
+                selected: {_template},
+                onSelectionChanged: (selected) =>
+                    setState(() => _template = selected.single),
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          ListTile(
-            leading: const Icon(Icons.email),
-            title: const Text(Strings.sendByEmail),
-            onTap: () => choose(DeliveryChannel.email),
-          ),
-          ListTile(
-            leading: const Icon(Icons.share),
-            title: const Text(Strings.otherApps),
-            onTap: () => choose(DeliveryChannel.share),
-          ),
-        ],
+            const SizedBox(height: 8),
+            ListTile(
+              leading: const Icon(Icons.email),
+              title: const Text(Strings.sendByEmail),
+              onTap: () => choose(DeliveryChannel.email),
+            ),
+            ListTile(
+              leading: Icon(isDesktop ? Icons.save_alt : Icons.share),
+              title: Text(isDesktop ? Strings.saveFiles : Strings.otherApps),
+              onTap: () => choose(DeliveryChannel.share),
+            ),
+          ],
+        ),
       ),
     );
   }

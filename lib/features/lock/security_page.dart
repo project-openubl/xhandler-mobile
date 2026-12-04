@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/providers.dart';
+import '../../platform.dart';
 import '../../strings.dart';
 import '../../widgets/form_widgets.dart';
 import 'app_lock.dart';
@@ -47,9 +48,12 @@ class SecurityPage extends ConsumerWidget {
       appBar: AppBar(title: const Text(Strings.security)),
       body: ListView(
         children: [
-          const ListTile(
-            title: Text(Strings.appLock),
-            subtitle: Text(Strings.appLockHelp),
+          ListTile(
+            title: const Text(Strings.appLock),
+            // Only phones hide the app from recent apps and screenshots
+            subtitle: Text(
+              isDesktop ? Strings.appLockHelpDesktop : Strings.appLockHelp,
+            ),
           ),
           RadioGroup<int>(
             groupValue: minutes ?? _off,

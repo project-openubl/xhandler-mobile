@@ -6,13 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:workmanager/workmanager.dart';
 
 import '../../app_log.dart';
 import '../../app_restart.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../peru_date.dart';
+import '../../share_files.dart';
 import '../../strings.dart';
 import '../../widgets/form_widgets.dart';
 import '../../widgets/page_list_view.dart';
@@ -52,21 +52,16 @@ class _BackupPageState extends ConsumerState<BackupPage> {
           .read(backupServiceProvider)
           .create(db, _password.text, onlyCompanyId: company?.id);
       if (!anchor.mounted) return;
-      final box = anchor.findRenderObject() as RenderBox?;
-      final result = await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(backup.path, mimeType: 'application/octet-stream')],
-          fileNameOverrides: [
-            'xhandler-${company == null ? '' : '${company.ruc}-'}'
-                '${peruToday()}.xhbackup',
-          ],
-          subject: Strings.backupTitle,
-          sharePositionOrigin: box == null
-              ? null
-              : box.localToGlobal(Offset.zero) & box.size,
-        ),
+      final saved = await shareFiles(
+        [XFile(backup.path, mimeType: 'application/octet-stream')],
+        names: [
+          'xhandler-${company == null ? '' : '${company.ruc}-'}'
+              '${peruToday()}.xhbackup',
+        ],
+        subject: Strings.backupTitle,
+        anchor: anchor,
       );
-      if (result.status == ShareResultStatus.dismissed) return;
+      if (!saved) return;
       // Only a backup of everything is one
       if (company == null) {
         await db.setSetting(lastBackupKey, nowUtc().toIso8601String());
@@ -197,7 +192,7 @@ Future<void> restoreBackup(BuildContext context, WidgetRef ref) =>
       use: (backup) async {
         final db = ref.read(databaseProvider);
         // The background outbox has its own connection to the database
-        await Workmanager().cancelByUniqueName(outboxTask);
+        await cancelBackgroundOutbox();
         await db.close();
         try {
           await ref

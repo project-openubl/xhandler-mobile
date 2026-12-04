@@ -91,6 +91,7 @@ class _DocumentsListState extends ConsumerState<DocumentsList> {
       showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
+        useSafeArea: true,
         builder: (_) => SafeArea(
           child: StatefulBuilder(
             builder: (sheetContext, setSheetState) {

@@ -6,6 +6,7 @@ import '../../amount_text.dart';
 import '../../catalogs.dart';
 import '../../data/database.dart';
 import '../../peru_date.dart';
+import '../../platform.dart';
 import '../../src/rust/api/error.dart';
 import '../../strings.dart';
 import '../../widgets/form_widgets.dart';
@@ -83,6 +84,8 @@ class _PickerSheetState extends State<_PickerSheet> {
             child: SearchBar(
               hintText: Strings.search,
               leading: const Icon(Icons.search),
+              // Ready to type on a keyboard; a phone's would hide the list
+              autoFocus: isDesktop,
               onChanged: (text) => setState(() => _search = text.trim()),
             ),
           ),
@@ -103,6 +106,7 @@ Future<DraftCustomer?> pickCustomer(
 }) => showModalBottomSheet<DraftCustomer>(
   context: context,
   isScrollControlled: true,
+  useSafeArea: true,
   builder: (sheetContext) => _PickerSheet(
     list: (search, controller) => CustomerList(
       company,
@@ -139,6 +143,7 @@ Future<Product?> pickProduct(BuildContext context, Company company) =>
     showModalBottomSheet<Product>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (sheetContext) => _PickerSheet(
         list: (search, controller) => ProductList(
           company,
