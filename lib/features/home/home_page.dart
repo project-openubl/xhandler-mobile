@@ -117,12 +117,99 @@ class _CompanyHomeState extends State<_CompanyHome> {
         ),
       );
 
+  /// Asks which document to make, and opens its form
+  Future<void> _chooseNewDocument() => showModalBottomSheet<void>(
+    context: context,
+    // Six options with percepción and retención: let the sheet grow
+    // past the default 9/16 height cap and scroll when it doesn't fit
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (sheetContext) => SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.point_of_sale),
+              title: const Text(Strings.quickSale),
+              subtitle: const Text(Strings.quickSaleHelp),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => QuickSalePage(company),
+                  ),
+                );
+              },
+            ),
+            for (final (tipo, icon, title, help) in const [
+              ('03', Icons.receipt_long, Strings.boleta, Strings.boletaHelp),
+              ('01', Icons.request_quote, Strings.factura, Strings.facturaHelp),
+            ])
+              ListTile(
+                leading: Icon(icon),
+                title: Text(title),
+                subtitle: Text(help),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _newDocument(context, tipo);
+                },
+              ),
+            ListTile(
+              leading: const Icon(Icons.local_shipping),
+              title: const Text(Strings.guia),
+              subtitle: const Text(Strings.guiaHelp),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => DespatchAdviceFormPage(company),
+                  ),
+                );
+              },
+            ),
+            for (final (tipo, title, help) in [
+              if (company.esAgentePercepcion)
+                ('40', Strings.percepcion, Strings.percepcionHelp),
+              if (company.esAgenteRetencion)
+                ('20', Strings.retencion, Strings.retencionHelp),
+            ])
+              ListTile(
+                leading: const Icon(Icons.percent),
+                title: Text(title),
+                subtitle: Text(help),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => PerceptionRetentionFormPage(
+                        company,
+                        tipoComprobante: tipo,
+                      ),
+                    ),
+                  );
+                },
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
-    final twoPanes = switch (WindowSize.of(context)) {
+    final size = WindowSize.of(context);
+    final twoPanes = switch (size) {
       WindowSize.compact || WindowSize.medium => false,
       WindowSize.expanded || WindowSize.large => true,
     };
+    // Wide enough for the menu to stay open beside the list and document
+    final sideMenu = size == WindowSize.large;
+    final newDocument = FloatingActionButton.extended(
+      onPressed: _chooseNewDocument,
+      icon: const Icon(Icons.add),
+      label: const Text(Strings.newDocument),
+    );
     // Keyed so the filters reset when switching company
     final documents = DocumentsList(
       company,
@@ -134,121 +221,41 @@ class _CompanyHomeState extends State<_CompanyHome> {
       appBar: AppBar(
         title: Text(company.nombreComercial ?? company.razonSocial),
       ),
-      drawer: _CompanyDrawer(activeId: company.id),
+      drawer: sideMenu ? null : _CompanyDrawer(activeId: company.id),
       // Over the list, not the document next to it
       floatingActionButtonLocation: twoPanes
           ? FloatingActionButtonLocation.startFloat
           : null,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showModalBottomSheet<void>(
-          context: context,
-          // Six options with percepción and retención: let the sheet grow
-          // past the default 9/16 height cap and scroll when it doesn't fit
-          isScrollControlled: true,
-          useSafeArea: true,
-          builder: (sheetContext) => SafeArea(
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.point_of_sale),
-                    title: const Text(Strings.quickSale),
-                    subtitle: const Text(Strings.quickSaleHelp),
-                    onTap: () {
-                      Navigator.pop(sheetContext);
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => QuickSalePage(company),
-                        ),
-                      );
-                    },
-                  ),
-                  for (final (tipo, icon, title, help) in const [
-                    (
-                      '03',
-                      Icons.receipt_long,
-                      Strings.boleta,
-                      Strings.boletaHelp,
-                    ),
-                    (
-                      '01',
-                      Icons.request_quote,
-                      Strings.factura,
-                      Strings.facturaHelp,
-                    ),
-                  ])
-                    ListTile(
-                      leading: Icon(icon),
-                      title: Text(title),
-                      subtitle: Text(help),
-                      onTap: () {
-                        Navigator.pop(sheetContext);
-                        _newDocument(context, tipo);
-                      },
-                    ),
-                  ListTile(
-                    leading: const Icon(Icons.local_shipping),
-                    title: const Text(Strings.guia),
-                    subtitle: const Text(Strings.guiaHelp),
-                    onTap: () {
-                      Navigator.pop(sheetContext);
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => DespatchAdviceFormPage(company),
-                        ),
-                      );
-                    },
-                  ),
-                  for (final (tipo, title, help) in [
-                    if (company.esAgentePercepcion)
-                      ('40', Strings.percepcion, Strings.percepcionHelp),
-                    if (company.esAgenteRetencion)
-                      ('20', Strings.retencion, Strings.retencionHelp),
-                  ])
-                    ListTile(
-                      leading: const Icon(Icons.percent),
-                      title: Text(title),
-                      subtitle: Text(help),
-                      onTap: () {
-                        Navigator.pop(sheetContext);
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => PerceptionRetentionFormPage(
-                              company,
-                              tipoComprobante: tipo,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        icon: const Icon(Icons.add),
-        label: const Text(Strings.newDocument),
-      ),
-      body: Column(
+      // With the side menu, at its top
+      floatingActionButton: sideMenu ? null : newDocument,
+      body: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (company.sunatEnvironment == SunatEnvironment.beta) ...[
-            const TestModeBanner(),
-            SetupChecklist(company),
-          ],
-          CertificateWarningBanner(company.id),
+          if (sideMenu)
+            _CompanyDrawer(activeId: company.id, header: newDocument),
           Expanded(
-            child: twoPanes
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(width: _listWidth, child: documents),
-                      const VerticalDivider(width: 1),
-                      Expanded(child: _DocumentPane(_selectedId)),
-                    ],
-                  )
-                : documents,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (company.sunatEnvironment == SunatEnvironment.beta) ...[
+                  const TestModeBanner(),
+                  SetupChecklist(company),
+                ],
+                CertificateWarningBanner(company.id),
+                Expanded(
+                  child: twoPanes
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SizedBox(width: _listWidth, child: documents),
+                            const VerticalDivider(width: 1),
+                            Expanded(child: _DocumentPane(_selectedId)),
+                          ],
+                        )
+                      : documents,
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -281,23 +288,33 @@ class _DocumentPane extends StatelessWidget {
   };
 }
 
-/// Switches between companies and opens the company's pages
+/// Switches between companies and opens the company's pages: a drawer, or
+/// a side menu that stays open on wide windows
 class _CompanyDrawer extends ConsumerWidget {
-  const _CompanyDrawer({required this.activeId});
+  const _CompanyDrawer({required this.activeId, this.header});
 
   final String activeId;
+
+  /// Above the companies, e.g. "Nuevo comprobante" in the side menu
+  final Widget? header;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final companies = ref.watch(companiesProvider).value ?? const [];
-    final router = GoRouter.of(context);
     void open(String route) {
+      // Before the drawer closes, taking this context with it
+      final router = GoRouter.of(context);
       Scaffold.of(context).closeDrawer();
       unawaited(router.push(route));
     }
 
     return NavigationDrawer(
       children: [
+        if (header case final header?)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Align(alignment: Alignment.centerLeft, child: header),
+          ),
         for (final company in companies)
           ListTile(
             leading: const Icon(Icons.business),

@@ -47,6 +47,28 @@ void main() {
       await data.waitFor(tester, find.text(Strings.quickSale));
     }
 
+    testWidgets('a wide window keeps the menu open beside the documents', (
+      tester,
+    ) async {
+      final data = TestData();
+      await tester.runAsync(data.createCompany);
+      await data.pump(tester, const HomePage(), settle: false);
+      await data.waitFor(tester, find.text(Strings.noDocuments));
+      expect(find.byType(DrawerButton), findsOneWidget); // a phone's width
+
+      tester.view.physicalSize = const Size(2560, 1600); // 1280 dp wide
+      // The floating button leaves for the side menu
+      for (var frame = 0; frame < 5; frame++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+
+      expect(find.text(Strings.products), findsOneWidget);
+      expect(find.byType(DrawerButton), findsNothing);
+      await tester.tap(find.text(Strings.newDocument));
+      await data.waitFor(tester, find.text(Strings.quickSale));
+      await data.unmount(tester);
+    });
+
     testWidgets('a keyboard opens and closes the new document sheet', (
       tester,
     ) async {
