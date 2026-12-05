@@ -133,64 +133,69 @@ class DocumentDetailPage extends ConsumerWidget {
                   child: Text(answer.join('\n')),
                 ),
               ),
+            // Buttons aren't text to copy
             if (action != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: SaveButton(
-                  label: action,
-                  filled: true,
-                  onPressed: () async {
-                    final status = await ref
-                        .read(documentServiceProvider)
-                        .send(document.id, manual: true);
-                    if (context.mounted) showMessage(context, status.label);
-                  },
+              SelectionContainer.disabled(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: SaveButton(
+                    label: action,
+                    filled: true,
+                    onPressed: () async {
+                      final status = await ref
+                          .read(documentServiceProvider)
+                          .send(document.id, manual: true);
+                      if (context.mounted) showMessage(context, status.label);
+                    },
+                  ),
                 ),
               ),
             if (canHaveNotes || canVoid)
-              Wrap(
-                spacing: 8,
-                children: [
-                  if (canHaveNotes)
-                    for (final (tipo, label) in const [
-                      ('07', Strings.notaCredito),
-                      ('08', Strings.notaDebito),
-                    ])
+              SelectionContainer.disabled(
+                child: Wrap(
+                  spacing: 8,
+                  children: [
+                    if (canHaveNotes)
+                      for (final (tipo, label) in const [
+                        ('07', Strings.notaCredito),
+                        ('08', Strings.notaDebito),
+                      ])
+                        OutlinedButton(
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => NoteFormPage(
+                                company,
+                                affected: document,
+                                tipoComprobante: tipo,
+                              ),
+                            ),
+                          ),
+                          child: Text(label),
+                        ),
+                    if (canHaveNotes)
                       OutlinedButton(
                         onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
-                            builder: (_) => NoteFormPage(
+                            builder: (_) => DespatchAdviceFormPage(
                               company,
-                              affected: document,
-                              tipoComprobante: tipo,
+                              related: document,
                             ),
                           ),
                         ),
-                        child: Text(label),
+                        child: const Text(Strings.guia),
                       ),
-                  if (canHaveNotes)
-                    OutlinedButton(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => DespatchAdviceFormPage(
-                            company,
-                            related: document,
-                          ),
+                    if (canVoid)
+                      OutlinedButton(
+                        onPressed: () => _void(
+                          context,
+                          ref,
+                          document,
+                          delivered: deliveries.isNotEmpty,
                         ),
+                        child: const Text(Strings.voidDocument),
                       ),
-                      child: const Text(Strings.guia),
-                    ),
-                  if (canVoid)
-                    OutlinedButton(
-                      onPressed: () => _void(
-                        context,
-                        ref,
-                        document,
-                        delivered: deliveries.isNotEmpty,
-                      ),
-                      child: const Text(Strings.voidDocument),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ListTile(
               title: Text(tipoComprobanteLabel(document.tipoComprobante)),
@@ -412,11 +417,14 @@ class _DocumentLink extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final document = ref.watch(documentProvider(documentId)).value;
     if (document == null) return const SizedBox.shrink();
-    return ListTile(
-      leading: const Icon(Icons.link),
-      title: Text(label(serieNumero(document.serie, document.numero))),
-      trailing: DocumentStatusChip(document.status),
-      onTap: () => openDocument(context, document.id),
+    // A pointing hand, not a text cursor, and not copied with the text
+    return SelectionContainer.disabled(
+      child: ListTile(
+        leading: const Icon(Icons.link),
+        title: Text(label(serieNumero(document.serie, document.numero))),
+        trailing: DocumentStatusChip(document.status),
+        onTap: () => openDocument(context, document.id),
+      ),
     );
   }
 }
@@ -428,11 +436,14 @@ class _DocumentTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      title: Text(serieNumero(document.serie, document.numero)),
-      subtitle: Text(tipoComprobanteLabel(document.tipoComprobante)),
-      trailing: DocumentStatusChip(document.status),
-      onTap: () => openDocument(context, document.id),
+    // A pointing hand, not a text cursor, and not copied with the text
+    return SelectionContainer.disabled(
+      child: ListTile(
+        title: Text(serieNumero(document.serie, document.numero)),
+        subtitle: Text(tipoComprobanteLabel(document.tipoComprobante)),
+        trailing: DocumentStatusChip(document.status),
+        onTap: () => openDocument(context, document.id),
+      ),
     );
   }
 }
