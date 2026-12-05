@@ -99,30 +99,34 @@ void main() {
 
   /// Scrolls the page down, then up, until [finder] is built: on a small
   /// screen a long page builds only what's near the screen. If it isn't
-  /// there (yet), [waitFor] says so. The page is the last vertical
-  /// Scrollable, so no multi-line text field may be on screen.
+  /// there (yet), [waitFor] says so. It tries the vertical Scrollables on
+  /// screen from the last, so no multi-line text field may be on screen.
+  /// Pages under another page are offstage, so they aren't tried; and a
+  /// floating button may cover a list's middle, so they aren't hit-tested.
   Future<void> reveal(WidgetTester tester, Finder finder) async {
-    final page = find
-        .byWidgetPredicate(
-          (widget) =>
-              widget is Scrollable &&
-              axisDirectionToAxis(widget.axisDirection) == Axis.vertical,
-        )
-        .hitTestable();
+    final page = find.byWidgetPredicate(
+      (widget) =>
+          widget is Scrollable &&
+          axisDirectionToAxis(widget.axisDirection) == Axis.vertical,
+    );
     if (finder.evaluate().isNotEmpty) return;
-    // Wide windows have two: the list, and the document beside it
-    for (final scrollable in page.evaluate().toList().reversed) {
+    // Wide windows have two: the list, and the document beside it. They're
+    // moved rather than dragged: a floating button may cover the middle of
+    // a short list, where a drag would start.
+    for (final element in page.evaluate().toList().reversed) {
+      final scrollable = (element as StatefulElement).state as ScrollableState;
       for (final step in [200.0, -200.0]) {
-        try {
-          await tester.scrollUntilVisible(
-            finder,
-            step,
-            scrollable: find.byWidget(scrollable.widget),
+        while (finder.evaluate().isEmpty) {
+          final scroll = scrollable.position;
+          final to = (scroll.pixels + step).clamp(
+            scroll.minScrollExtent,
+            scroll.maxScrollExtent,
           );
-          return;
-        } on StateError {
-          // Not that way
+          if (to == scroll.pixels) break; // that end
+          scroll.jumpTo(to);
+          await tester.pump();
         }
+        if (finder.evaluate().isNotEmpty) return;
       }
     }
   }
@@ -324,8 +328,9 @@ void main() {
       timeout: const Duration(seconds: 120),
     );
     await screenshot(tester, 'boleta-voided');
-    // A wide window shows it beside the list rather than on a page of its own
-    if (find.byType(DocumentsList).hitTestable().evaluate().isEmpty) {
+    // A wide window shows it beside the list rather than on a page of its
+    // own (which would put the home, with its list, offstage)
+    if (find.byType(DocumentsList).evaluate().isEmpty) {
       await back(tester);
     }
     await screenshot(tester, 'home-documents');
