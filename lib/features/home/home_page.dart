@@ -280,9 +280,25 @@ class _CompanyHomeState extends State<_CompanyHome> {
                           ? Row(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                SizedBox(width: _listWidth, child: documents),
+                                // Each pane keeps the inset of its own edge
+                                // (a notch, a navigation bar) only
+                                MediaQuery.removePadding(
+                                  context: context,
+                                  removeLeft: sideMenu,
+                                  removeRight: true,
+                                  child: SizedBox(
+                                    width: _listWidth,
+                                    child: documents,
+                                  ),
+                                ),
                                 const VerticalDivider(width: 1),
-                                Expanded(child: _DocumentPane(_selectedId)),
+                                Expanded(
+                                  child: MediaQuery.removePadding(
+                                    context: context,
+                                    removeLeft: true,
+                                    child: _DocumentPane(_selectedId),
+                                  ),
+                                ),
                               ],
                             )
                           : documents,
