@@ -199,10 +199,14 @@ class _CompanyHomeState extends State<_CompanyHome> {
   @override
   Widget build(BuildContext context) {
     final size = WindowSize.of(context);
-    final twoPanes = switch (size) {
-      WindowSize.compact || WindowSize.medium => false,
-      WindowSize.expanded || WindowSize.large => true,
-    };
+    // A phone in landscape is as wide, but the banners would leave the list
+    // a few rows: Material calls under 480 dp a compact height
+    final twoPanes =
+        MediaQuery.sizeOf(context).height >= 480 &&
+        switch (size) {
+          WindowSize.compact || WindowSize.medium => false,
+          WindowSize.expanded || WindowSize.large => true,
+        };
     // Wide enough for the menu to stay open beside the list and document
     final sideMenu = size == WindowSize.large;
     final chooseNewDocument = twoPanes

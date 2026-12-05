@@ -74,6 +74,21 @@ void main() {
       await data.unmount(tester);
     });
 
+    testWidgets('a phone in landscape keeps one pane', (tester) async {
+      final data = TestData();
+      await tester.runAsync(data.createCompany);
+      await data.pump(tester, const HomePage(), settle: false);
+      await data.waitFor(tester, find.text(Strings.noDocuments));
+      tester.view.physicalSize = const Size(1688, 780); // 844 × 390 dp
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.selectDocument), findsNothing);
+      await tester.tap(find.text(Strings.newDocument));
+      await data.waitFor(tester, find.text(Strings.quickSale));
+      expect(find.byType(BottomSheet), findsOneWidget);
+      await data.unmount(tester);
+    });
+
     testWidgets('Ctrl+N opens the menu of a wide window, for arrow keys', (
       tester,
     ) async {
