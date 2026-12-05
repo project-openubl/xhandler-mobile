@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../amount_text.dart';
+import '../../app_log.dart';
 import '../../data/database.dart';
 import '../../peru_date.dart';
 import '../../src/rust/api/sunat.dart';
@@ -62,19 +63,28 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     // Test data says so in its name
     final name =
         'ventas-${widget.company.ruc}-$_period${beta ? '-prueba' : ''}';
-    await shareFiles(
-      [
-        excel
-            ? (
-                name: '$name.xlsx',
-                mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                bytes: salesXlsx(rows),
-              )
-            : (name: '$name.csv', mimeType: 'text/csv', bytes: salesCsv(rows)),
-      ],
-      subject: '${Strings.salesRegister} $_period',
-      anchor: anchor,
-    );
+    try {
+      await shareDeliveryFiles(
+        [
+          excel
+              ? (
+                  name: '$name.xlsx',
+                  mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                  bytes: salesXlsx(rows),
+                )
+              : (
+                  name: '$name.csv',
+                  mimeType: 'text/csv',
+                  bytes: salesCsv(rows),
+                ),
+        ],
+        subject: '${Strings.salesRegister} $_period',
+        anchor: anchor,
+      );
+    } on Object catch (error, stack) {
+      AppLog.error('Sales report', error, stack);
+      if (anchor.mounted) showMessage(anchor, Strings.unexpectedError);
+    }
   }
 
   @override

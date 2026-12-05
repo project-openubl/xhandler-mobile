@@ -7,6 +7,7 @@ import '../../app_log.dart';
 import '../../data/database.dart';
 import '../../data/secure_store.dart';
 import '../../notifications.dart';
+import '../../platform.dart';
 import '../../src/rust/frb_generated.dart';
 import 'document_repository.dart';
 import 'document_service.dart';
@@ -28,7 +29,9 @@ const _notified = {
 /// Sends pending documents while the app is closed, about every 15 minutes
 /// with network (DESIGN §5), and notifies SUNAT's answers. iOS ignores
 /// `frequency` and `constraints` and decides itself when to run it.
+/// Desktops have no background work: documents wait for the app to open.
 Future<void> scheduleBackgroundOutbox() async {
+  if (isDesktop) return;
   await Workmanager().initialize(backgroundDispatcher);
   await Workmanager().registerPeriodicTask(
     outboxTask,
@@ -38,6 +41,11 @@ Future<void> scheduleBackgroundOutbox() async {
     constraints: Constraints(networkType: NetworkType.connected),
     existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
   );
+}
+
+/// Stops the background outbox, e.g. before the database is replaced
+Future<void> cancelBackgroundOutbox() async {
+  if (!isDesktop) await Workmanager().cancelByUniqueName(outboxTask);
 }
 
 /// One background round: sends what's due within [budget] and calls

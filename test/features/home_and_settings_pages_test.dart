@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:xhandler_mobile/data/database.dart';
@@ -45,6 +46,33 @@ void main() {
       await tester.tap(find.text(Strings.newDocument));
       await data.waitFor(tester, find.text(Strings.quickSale));
     }
+
+    testWidgets('a keyboard opens and closes the new document sheet', (
+      tester,
+    ) async {
+      final data = TestData();
+      await tester.runAsync(data.createCompany);
+      await data.pump(tester, const HomePage(), settle: false);
+      await data.waitFor(tester, find.text(Strings.noDocuments));
+
+      // Tab until "Nuevo comprobante" has the focus
+      bool newDocumentFocused() =>
+          Focus.of(tester.element(find.text(Strings.newDocument))).hasFocus;
+      for (var tab = 0; tab < 20 && !newDocumentFocused(); tab++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      expect(newDocumentFocused(), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.quickSale), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.quickSale), findsNothing);
+      expect(newDocumentFocused(), isTrue);
+      await data.unmount(tester);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
     testWidgets('offers no percepciones or retenciones to other companies', (
       tester,

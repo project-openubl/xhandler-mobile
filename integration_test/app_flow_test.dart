@@ -1,11 +1,14 @@
 // End-to-end walk through the app on a device, in test mode against SUNAT
 // beta with SUNAT's demo certificate. How to run it: README.md.
 import 'dart:io';
+import 'dart:ui' as ui;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:xhandler_mobile/data/tables.dart';
 import 'package:xhandler_mobile/features/company/company_repository.dart';
 import 'package:xhandler_mobile/features/document/document_repository.dart';
@@ -13,7 +16,9 @@ import 'package:xhandler_mobile/features/document/document_status.dart';
 import 'package:xhandler_mobile/features/pdf/pdf_templates.dart';
 import 'package:xhandler_mobile/features/pdf/share_document.dart';
 import 'package:xhandler_mobile/main.dart' as app;
+import 'package:xhandler_mobile/platform.dart';
 import 'package:xhandler_mobile/strings.dart';
+import 'package:xhandler_mobile/widgets/page_list_view.dart';
 
 const _ruc = '20601030013';
 const _razonSocial = 'EMPRESA E2E S.A.C.';
@@ -24,6 +29,33 @@ const _product = 'Café pasado';
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   var shot = 0;
+
+  /// The integration_test plugin captures the screen only on phones. On a
+  /// desktop the app runs on this machine, so it writes the PNG itself: to
+  /// build/e2e_screenshots/ (relative to the project, where `flutter drive`
+  /// starts it), or inside the app's container on macOS, whose sandbox
+  /// allows nothing else. Debug builds only: they keep the layer tree.
+  Future<void> takeScreenshot(String name) async {
+    if (!isDesktop) {
+      await binding.takeScreenshot(name);
+      return;
+    }
+    final view = binding.renderViews.first;
+    final layer = view.debugLayer! as OffsetLayer;
+    final image = await layer.toImage(
+      Offset.zero & view.size,
+      pixelRatio: view.flutterView.devicePixelRatio,
+    );
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    final directory = Platform.isMacOS
+        ? '${(await getApplicationDocumentsDirectory()).path}/e2e_screenshots'
+        : 'build/e2e_screenshots';
+    final file = File('$directory/$name.png');
+    await file.create(recursive: true);
+    await file.writeAsBytes(png!.buffer.asUint8List());
+    // Says once where they go
+    if (shot == 1) debugPrint('Screenshots: ${file.parent.absolute.path}');
+  }
 
   /// Lets page transitions finish (pumpAndSettle never ends while a spinner
   /// spins)
@@ -39,7 +71,7 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 500));
     await tester.pump();
     shot++;
-    await binding.takeScreenshot('${shot.toString().padLeft(2, '0')}-$name');
+    await takeScreenshot('${shot.toString().padLeft(2, '0')}-$name');
   }
 
   /// Pumps until [finder] finds something, up to [timeout]. On timeout it
@@ -55,7 +87,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       if (finder.evaluate().isNotEmpty) return;
     }
-    await binding.takeScreenshot('failure');
+    await takeScreenshot('failure');
     final texts = find
         .byType(RichText)
         .evaluate()
@@ -64,9 +96,33 @@ void main() {
     fail('Timed out waiting for $finder${reason == null ? '' : ': $reason'}');
   }
 
+  /// Scrolls the page down, then up, until [finder] is built: on a small
+  /// screen a long page builds only what's near the screen. If it isn't
+  /// there (yet), [waitFor] says so. The page is the last vertical
+  /// Scrollable, so no multi-line text field may be on screen.
+  Future<void> reveal(WidgetTester tester, Finder finder) async {
+    final page = find
+        .byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              axisDirectionToAxis(widget.axisDirection) == Axis.vertical,
+        )
+        .hitTestable();
+    if (finder.evaluate().isNotEmpty || page.evaluate().isEmpty) return;
+    for (final step in [200.0, -200.0]) {
+      try {
+        await tester.scrollUntilVisible(finder, step, scrollable: page.last);
+        return;
+      } on StateError {
+        // Not that way
+      }
+    }
+  }
+
   /// Taps the last tappable widget of [finder] once it is on screen. Hidden
   /// copies (e.g. in the route below) don't count.
   Future<void> tap(WidgetTester tester, Finder finder) async {
+    await reveal(tester, finder);
     await waitFor(tester, finder);
     await tester.ensureVisible(finder.last);
     await waitFor(tester, finder.hitTestable());
@@ -86,6 +142,7 @@ void main() {
       ),
       matching: find.byType(TextFormField),
     );
+    await reveal(tester, fields);
     await waitFor(tester, fields);
     await tester.ensureVisible(fields.first);
     await tester.enterText(fields.first, text);
@@ -111,6 +168,9 @@ void main() {
     await screenshot(tester, '$name-result');
     expect(find.text(DocumentStatus.accepted.label), findsOneWidget);
     await tapText(tester, Strings.viewDocument);
+    // The page loads the document before it has anything to scroll
+    await waitFor(tester, find.byType(PageListView));
+    await reveal(tester, find.text(Strings.timeline));
     await waitFor(tester, find.text(Strings.timeline));
     await screenshot(tester, '$name-detail');
   }
@@ -143,6 +203,15 @@ void main() {
   testWidgets('a company issues, voids and reports its documents', (
     tester,
   ) async {
+    // E.g. --dart-define=E2E_SIZE=390x844 lays the app out at a phone's
+    // size (logical pixels) in a desktop window
+    const size = String.fromEnvironment('E2E_SIZE');
+    if (size.isNotEmpty) {
+      final [width, height] = size.split('x').map(double.parse).toList();
+      tester.view.physicalSize =
+          Size(width, height) * tester.view.devicePixelRatio;
+      addTearDown(tester.view.resetPhysicalSize);
+    }
     await app.main();
     // Android screenshots need the Flutter surface as an image
     if (Platform.isAndroid) await binding.convertFlutterSurfaceToImage();
@@ -216,9 +285,12 @@ void main() {
     await screenshot(tester, 'factura-form');
     await emitAndView(tester, 'factura');
 
-    // Delivery (the system share sheet itself can't be driven)
+    // Delivery (the system share sheet or save dialog can't be driven)
     await tap(tester, find.byTooltip(Strings.deliver));
-    await waitFor(tester, find.text(Strings.otherApps));
+    await waitFor(
+      tester,
+      find.text(isDesktop ? Strings.saveFiles : Strings.otherApps),
+    );
     await screenshot(tester, 'delivery-sheet');
     await back(tester);
     await expectDeliveryFiles(tester);
