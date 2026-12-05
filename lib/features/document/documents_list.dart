@@ -15,9 +15,18 @@ import 'voiding.dart';
 /// The company's documents in its current environment, newest first, with
 /// filters by status and type and a search by number or customer
 class DocumentsList extends ConsumerStatefulWidget {
-  const DocumentsList(this.company, {super.key, this.selectedId, this.onOpen});
+  const DocumentsList(
+    this.company, {
+    super.key,
+    this.selectedId,
+    this.onOpen,
+    this.searchFocus,
+  });
 
   final Company company;
+
+  /// Focuses the search box, e.g. from a keyboard shortcut
+  final FocusNode? searchFocus;
 
   /// The document shown next to the list, if any
   final String? selectedId;
@@ -149,6 +158,7 @@ class _DocumentsListState extends ConsumerState<DocumentsList> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: SearchBar(
+            focusNode: widget.searchFocus,
             hintText: Strings.searchDocuments,
             leading: const Icon(Icons.search),
             onChanged: (text) => setState(() => _search = text.trim()),

@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/database.dart';
+import '../../platform.dart';
 import '../../router.dart';
 import '../../src/rust/api/sunat.dart';
 import '../../strings.dart';
@@ -98,7 +100,15 @@ class _CompanyHomeState extends State<_CompanyHome> {
   /// and widens again; another company or environment has other documents.
   String? _selectedId;
 
+  final _search = FocusNode();
+
   Company get company => widget.company;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(_CompanyHome old) {
@@ -207,6 +217,11 @@ class _CompanyHomeState extends State<_CompanyHome> {
     final sideMenu = size == WindowSize.large;
     final newDocument = FloatingActionButton.extended(
       onPressed: _chooseNewDocument,
+      // Hovering tells a keyboard's shortcut
+      tooltip: isDesktop
+          ? '${Strings.newDocument} '
+                '(${shortcutLabel(LogicalKeyboardKey.keyN)})'
+          : null,
       icon: const Icon(Icons.add),
       label: const Text(Strings.newDocument),
     );
@@ -216,48 +231,59 @@ class _CompanyHomeState extends State<_CompanyHome> {
       key: ValueKey(company.id),
       selectedId: twoPanes ? _selectedId : null,
       onOpen: twoPanes ? (id) => setState(() => _selectedId = id) : null,
+      searchFocus: _search,
     );
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(company.nombreComercial ?? company.razonSocial),
-      ),
-      drawer: sideMenu ? null : _CompanyDrawer(activeId: company.id),
-      // Over the list, not the document next to it
-      floatingActionButtonLocation: twoPanes
-          ? FloatingActionButtonLocation.startFloat
-          : null,
-      // With the side menu, at its top
-      floatingActionButton: sideMenu ? null : newDocument,
-      body: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (sideMenu)
-            _CompanyDrawer(activeId: company.id, header: newDocument),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (company.sunatEnvironment == SunatEnvironment.beta) ...[
-                  const TestModeBanner(),
-                  SetupChecklist(company),
-                ],
-                CertificateWarningBanner(company.id),
-                Expanded(
-                  child: twoPanes
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            SizedBox(width: _listWidth, child: documents),
-                            const VerticalDivider(width: 1),
-                            Expanded(child: _DocumentPane(_selectedId)),
-                          ],
-                        )
-                      : documents,
-                ),
-              ],
-            ),
+    // Shortcuts work while the focus is on this page, which takes it
+    return CallbackShortcuts(
+      bindings: {
+        shortcut(LogicalKeyboardKey.keyN): _chooseNewDocument,
+        shortcut(LogicalKeyboardKey.keyF): _search.requestFocus,
+      },
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(company.nombreComercial ?? company.razonSocial),
           ),
-        ],
+          drawer: sideMenu ? null : _CompanyDrawer(activeId: company.id),
+          // Over the list, not the document next to it
+          floatingActionButtonLocation: twoPanes
+              ? FloatingActionButtonLocation.startFloat
+              : null,
+          // With the side menu, at its top
+          floatingActionButton: sideMenu ? null : newDocument,
+          body: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (sideMenu)
+                _CompanyDrawer(activeId: company.id, header: newDocument),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (company.sunatEnvironment == SunatEnvironment.beta) ...[
+                      const TestModeBanner(),
+                      SetupChecklist(company),
+                    ],
+                    CertificateWarningBanner(company.id),
+                    Expanded(
+                      child: twoPanes
+                          ? Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                SizedBox(width: _listWidth, child: documents),
+                                const VerticalDivider(width: 1),
+                                Expanded(child: _DocumentPane(_selectedId)),
+                              ],
+                            )
+                          : documents,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

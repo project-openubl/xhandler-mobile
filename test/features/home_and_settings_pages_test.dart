@@ -96,6 +96,29 @@ void main() {
       await data.unmount(tester);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
+    testWidgets('Ctrl+F searches and Ctrl+N starts a document', (
+      tester,
+    ) async {
+      final data = TestData();
+      await tester.runAsync(data.createCompany);
+      await data.pump(tester, const HomePage(), settle: false);
+      await data.waitFor(tester, find.text(Strings.noDocuments));
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump();
+      final search = tester.widget<SearchBar>(find.byType(SearchBar));
+      expect(search.focusNode!.hasFocus, isTrue);
+
+      // Even while typing a search
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyN);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await data.waitFor(tester, find.text(Strings.quickSale));
+      await data.unmount(tester);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
     testWidgets('offers no percepciones or retenciones to other companies', (
       tester,
     ) async {
