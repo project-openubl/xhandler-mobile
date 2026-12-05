@@ -15,9 +15,15 @@ import 'voiding.dart';
 /// The company's documents in its current environment, newest first, with
 /// filters by status and type and a search by number or customer
 class DocumentsList extends ConsumerStatefulWidget {
-  const DocumentsList(this.company, {super.key});
+  const DocumentsList(this.company, {super.key, this.selectedId, this.onOpen});
 
   final Company company;
+
+  /// The document shown next to the list, if any
+  final String? selectedId;
+
+  /// Opens a document next to the list; without it, a tap opens its page
+  final ValueChanged<String>? onOpen;
 
   @override
   ConsumerState<DocumentsList> createState() => _DocumentsListState();
@@ -200,7 +206,12 @@ class _DocumentsListState extends ConsumerState<DocumentsList> {
                     const EdgeInsets.only(bottom: 88) +
                     MediaQuery.paddingOf(context),
                 children: [
-                  for (final document in found) _DocumentTile(document),
+                  for (final document in found)
+                    _DocumentTile(
+                      document,
+                      selected: document.id == widget.selectedId,
+                      onOpen: widget.onOpen,
+                    ),
                 ],
               ),
             },
@@ -217,9 +228,11 @@ class _DocumentsListState extends ConsumerState<DocumentsList> {
 typedef _TypeOption = ({String label, Set<String> tipos});
 
 class _DocumentTile extends StatelessWidget {
-  const _DocumentTile(this.document);
+  const _DocumentTile(this.document, {required this.selected, this.onOpen});
 
   final Document document;
+  final bool selected;
+  final ValueChanged<String>? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -258,11 +271,18 @@ class _DocumentTile extends StatelessWidget {
           ? null
           // Notas de crédito subtract (U+2212, the minus sign)
           : Text(document.tipoComprobante == '07' ? '−$amount' : amount),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => DocumentDetailPage(documentId: document.id),
+      selected: selected,
+      // Which one the detail next to the list shows; the text color alone
+      // is easy to miss
+      selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
+      onTap: () => switch (onOpen) {
+        final open? => open(document.id),
+        null => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => DocumentDetailPage(documentId: document.id),
+          ),
         ),
-      ),
+      },
     );
   }
 }

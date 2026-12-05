@@ -11,10 +11,12 @@ import '../../strings.dart';
 import '../../widgets/form_widgets.dart';
 import '../../widgets/readable_width.dart';
 import '../../widgets/test_mode_banner.dart';
+import '../../window_size.dart';
 import '../backup/backup_page.dart';
 import '../company/certificate_status.dart';
 import '../company/company_repository.dart';
 import '../despatch/despatch_advice_form_page.dart';
+import '../document/document_detail_page.dart';
 import '../document/documents_list.dart';
 import '../document/invoice_form_page.dart';
 import '../document/perception_retention_form_page.dart';
@@ -29,10 +31,9 @@ class HomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return switch (ref.watch(activeCompanyProvider)) {
-      // The first page: the only one not kept at a readable width for it
-      AsyncData(value: final company?) => ReadableWidth(
-        child: _CompanyHome(company),
-      ),
+      // The first page, which isn't kept at a readable width for it: the
+      // company's home lays itself out for wide windows
+      AsyncData(value: final company?) => _CompanyHome(company),
       AsyncData() => const ReadableWidth(child: _WelcomePage()),
       AsyncError() => Scaffold(
         body: ErrorRetry(onRetry: () => ref.invalidate(activeCompanyProvider)),
@@ -81,10 +82,32 @@ class _WelcomePage extends StatelessWidget {
   }
 }
 
-class _CompanyHome extends StatelessWidget {
+/// The company's documents; on wide windows (Material's "expanded"), the
+/// one picked shows next to the list instead of on its own page
+class _CompanyHome extends StatefulWidget {
   const _CompanyHome(this.company);
 
   final Company company;
+
+  @override
+  State<_CompanyHome> createState() => _CompanyHomeState();
+}
+
+class _CompanyHomeState extends State<_CompanyHome> {
+  /// The document shown next to the list. Kept while the window narrows
+  /// and widens again; another company or environment has other documents.
+  String? _selectedId;
+
+  Company get company => widget.company;
+
+  @override
+  void didUpdateWidget(_CompanyHome old) {
+    super.didUpdateWidget(old);
+    if (old.company.id != company.id ||
+        old.company.sunatEnvironment != company.sunatEnvironment) {
+      _selectedId = null;
+    }
+  }
 
   void _newDocument(BuildContext context, String tipoComprobante) =>
       Navigator.of(context).push(
@@ -96,11 +119,26 @@ class _CompanyHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final twoPanes = switch (WindowSize.of(context)) {
+      WindowSize.compact || WindowSize.medium => false,
+      WindowSize.expanded || WindowSize.large => true,
+    };
+    // Keyed so the filters reset when switching company
+    final documents = DocumentsList(
+      company,
+      key: ValueKey(company.id),
+      selectedId: twoPanes ? _selectedId : null,
+      onOpen: twoPanes ? (id) => setState(() => _selectedId = id) : null,
+    );
     return Scaffold(
       appBar: AppBar(
         title: Text(company.nombreComercial ?? company.razonSocial),
       ),
       drawer: _CompanyDrawer(activeId: company.id),
+      // Over the list, not the document next to it
+      floatingActionButtonLocation: twoPanes
+          ? FloatingActionButtonLocation.startFloat
+          : null,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showModalBottomSheet<void>(
           context: context,
@@ -200,12 +238,47 @@ class _CompanyHome extends StatelessWidget {
             SetupChecklist(company),
           ],
           CertificateWarningBanner(company.id),
-          // Keyed so the filters reset when switching company
-          Expanded(child: DocumentsList(company, key: ValueKey(company.id))),
+          Expanded(
+            child: twoPanes
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(width: _listWidth, child: documents),
+                      const VerticalDivider(width: 1),
+                      Expanded(child: _DocumentPane(_selectedId)),
+                    ],
+                  )
+                : documents,
+          ),
         ],
       ),
     );
   }
+}
+
+/// Width of the list next to a document: Material's list-detail layout
+/// gives the list a fixed width and the rest to the detail
+const _listWidth = 400.0;
+
+/// The document picked in the list, at a readable width, or a hint to pick
+/// one
+class _DocumentPane extends StatelessWidget {
+  const _DocumentPane(this.documentId);
+
+  final String? documentId;
+
+  @override
+  Widget build(BuildContext context) => switch (documentId) {
+    null => const Center(child: Text(Strings.selectDocument)),
+    final id => Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: ReadableWidth.maxWidth),
+        // Keyed so another document starts at the top
+        child: DocumentDetailPage(documentId: id, key: ValueKey(id)),
+      ),
+    ),
+  };
 }
 
 /// Switches between companies and opens the company's pages

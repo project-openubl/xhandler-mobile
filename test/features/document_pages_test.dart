@@ -25,6 +25,7 @@ import 'package:xhandler_mobile/features/document/perception_retention_form_page
 import 'package:xhandler_mobile/features/document/quick_sale_page.dart';
 import 'package:xhandler_mobile/features/document/sunat_answer.dart';
 import 'package:xhandler_mobile/features/document/sunat_bridge.dart';
+import 'package:xhandler_mobile/features/home/home_page.dart';
 import 'package:xhandler_mobile/features/product/product_repository.dart';
 import 'package:xhandler_mobile/src/rust/api/error.dart';
 import 'package:xhandler_mobile/src/rust/api/sunat.dart';
@@ -945,6 +946,38 @@ void main() {
     bridge.responses.add(_accepted);
     await tester.tap(find.text(DocumentStatus.exception.actionLabel!));
     await pumpUntil(tester, () => shows(DocumentStatus.accepted.help));
+    await data.unmount(tester);
+  });
+
+  testWidgets('a wide window shows the document picked next to the list', (
+    tester,
+  ) async {
+    final data = TestData();
+    final bridge = FakeBridge();
+    final service = serviceFor(data, bridge);
+    await acceptedFactura(tester, data, service, bridge);
+    await pumpPage(tester, data, service, bridge, const HomePage());
+    tester.view.physicalSize = const Size(2560, 1600); // 1280 dp wide
+    final row = find.textContaining('F001-00000001 ·');
+    await pumpUntil(
+      tester,
+      () => shows(Strings.selectDocument) && row.evaluate().isNotEmpty,
+    );
+
+    await tester.tap(row);
+    await pumpUntil(tester, () => shows(Strings.timeline));
+    // Next to the list, not on a page of its own
+    expect(row, findsOneWidget);
+    expect(find.text('F001-00000001'), findsOneWidget); // the detail's title
+
+    // A phone-wide window shows only the list, and a tap opens the page
+    tester.view.physicalSize = const Size(1080, 3000);
+    await tester.pump();
+    expect(find.byType(DocumentDetailPage), findsNothing);
+    await tester.tap(row);
+    await pumpUntil(tester, () => shows(Strings.timeline));
+    await tester.pump(const Duration(seconds: 1)); // the page slides in
+    expect(row, findsNothing);
     await data.unmount(tester);
   });
 
