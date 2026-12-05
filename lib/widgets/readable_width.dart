@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../router.dart';
+
 /// Keeps a page at a readable width on tablets and wide windows, so forms
 /// and lists don't stretch across the screen. Above Material's "expanded"
 /// width (840 dp) the page is centred at that width.
@@ -63,6 +65,8 @@ class ReadablePageTransitions extends PageTransitionsTheme {
     context,
     animation,
     secondaryAnimation,
-    route.isFirst ? child : ReadableWidth(child: child),
+    // By name: the first page isn't always the home, e.g. after creating
+    // the first company the router goes straight to its settings
+    route.settings.name == Routes.home ? child : ReadableWidth(child: child),
   );
 }

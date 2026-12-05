@@ -58,7 +58,7 @@ void main() {
     expect(padding.right, 18);
   });
 
-  testWidgets('pages but the first are kept at a readable width', (
+  testWidgets('pages but the home are kept at a readable width', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1280, 800);
@@ -79,6 +79,32 @@ void main() {
         MaterialPageRoute<void>(
           builder: (_) => const Scaffold(body: Text('Formulario')),
         ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(find.byType(Scaffold).last),
+      const Rect.fromLTWH(220, 0, 840, 800),
+    );
+  });
+
+  testWidgets('a first page other than the home is kept readable too', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(pageTransitionsTheme: const ReadablePageTransitions()),
+        onGenerateRoute: (_) => null,
+        // The only page, as after the router goes to it
+        onGenerateInitialRoutes: (_) => [
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(name: '/company'),
+            builder: (_) => const Scaffold(body: Text('Empresa')),
+          ),
+        ],
       ),
     );
     await tester.pumpAndSettle();
