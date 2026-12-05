@@ -96,9 +96,7 @@ void main() {
       await data.unmount(tester);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
-    testWidgets('Ctrl+F searches and Ctrl+N starts a document', (
-      tester,
-    ) async {
+    testWidgets('Ctrl+F searches and Ctrl+N starts a document', (tester) async {
       final data = TestData();
       await tester.runAsync(data.createCompany);
       await data.pump(tester, const HomePage(), settle: false);

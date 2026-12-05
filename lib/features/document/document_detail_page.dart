@@ -110,182 +110,187 @@ class DocumentDetailPage extends ConsumerWidget {
             ),
         ],
       ),
-      body: PageListView(
-        children: [
-          ListTile(
-            leading: Icon(
-              document.status.icon,
-              size: 40,
-              color: document.status.color(context),
-            ),
-            title: Text(
-              document.status.label,
-              style: TextStyle(color: document.status.color(context)),
-            ),
-            subtitle: Text(document.status.help),
-          ),
-          if (answer.isNotEmpty)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(answer.join('\n')),
+      // RUCs, amounts and SUNAT's answer can be copied
+      body: SelectionArea(
+        child: PageListView(
+          children: [
+            ListTile(
+              leading: Icon(
+                document.status.icon,
+                size: 40,
+                color: document.status.color(context),
               ),
-            ),
-          if (action != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: SaveButton(
-                label: action,
-                filled: true,
-                onPressed: () async {
-                  final status = await ref
-                      .read(documentServiceProvider)
-                      .send(document.id, manual: true);
-                  if (context.mounted) showMessage(context, status.label);
-                },
+              title: Text(
+                document.status.label,
+                style: TextStyle(color: document.status.color(context)),
               ),
+              subtitle: Text(document.status.help),
             ),
-          if (canHaveNotes || canVoid)
-            Wrap(
-              spacing: 8,
-              children: [
-                if (canHaveNotes)
-                  for (final (tipo, label) in const [
-                    ('07', Strings.notaCredito),
-                    ('08', Strings.notaDebito),
-                  ])
+            if (answer.isNotEmpty)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(answer.join('\n')),
+                ),
+              ),
+            if (action != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: SaveButton(
+                  label: action,
+                  filled: true,
+                  onPressed: () async {
+                    final status = await ref
+                        .read(documentServiceProvider)
+                        .send(document.id, manual: true);
+                    if (context.mounted) showMessage(context, status.label);
+                  },
+                ),
+              ),
+            if (canHaveNotes || canVoid)
+              Wrap(
+                spacing: 8,
+                children: [
+                  if (canHaveNotes)
+                    for (final (tipo, label) in const [
+                      ('07', Strings.notaCredito),
+                      ('08', Strings.notaDebito),
+                    ])
+                      OutlinedButton(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => NoteFormPage(
+                              company,
+                              affected: document,
+                              tipoComprobante: tipo,
+                            ),
+                          ),
+                        ),
+                        child: Text(label),
+                      ),
+                  if (canHaveNotes)
                     OutlinedButton(
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => NoteFormPage(
+                          builder: (_) => DespatchAdviceFormPage(
                             company,
-                            affected: document,
-                            tipoComprobante: tipo,
+                            related: document,
                           ),
                         ),
                       ),
-                      child: Text(label),
+                      child: const Text(Strings.guia),
                     ),
-                if (canHaveNotes)
-                  OutlinedButton(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) =>
-                            DespatchAdviceFormPage(company, related: document),
+                  if (canVoid)
+                    OutlinedButton(
+                      onPressed: () => _void(
+                        context,
+                        ref,
+                        document,
+                        delivered: deliveries.isNotEmpty,
                       ),
+                      child: const Text(Strings.voidDocument),
                     ),
-                    child: const Text(Strings.guia),
-                  ),
-                if (canVoid)
-                  OutlinedButton(
-                    onPressed: () => _void(
-                      context,
-                      ref,
-                      document,
-                      delivered: deliveries.isNotEmpty,
-                    ),
-                    child: const Text(Strings.voidDocument),
-                  ),
-              ],
-            ),
-          ListTile(
-            title: Text(tipoComprobanteLabel(document.tipoComprobante)),
-            subtitle: Text(
-              [
-                '${Strings.fechaEmision}: '
-                    '${formatDate(context, document.fechaEmision)}',
-                // Not at SUNAT yet: by when it must be
-                if (document.status == DocumentStatus.pendingSend ||
-                    document.status == DocumentStatus.exception)
-                  if (sendingDeadline(document) case final deadline?)
-                    Strings.sendingDeadline(formatDate(context, deadline)),
-              ].join('\n'),
-            ),
-          ),
-          if (affectedId != null)
-            _DocumentLink(
-              affectedId,
-              label: switch (document.tipoComprobante) {
-                final tipo when voidingTipos.contains(tipo) => Strings.voids,
-                '09' => Strings.guiaOf,
-                _ => Strings.affectedDocument,
-              },
-            ),
-          if (voidedById != null &&
-              (document.status == DocumentStatus.voided ||
-                  document.status == DocumentStatus.voiding))
-            _DocumentLink(voidedById, label: Strings.voidedBy),
-          // A voiding document's customer and amount are the voided one's
-          if (!voids)
+                ],
+              ),
             ListTile(
-              title: Text(document.clienteNombre),
-              // "Clientes varios" have no document to show
-              subtitle:
-                  document.clienteTipoDocumento ==
-                      anonymousCustomer.tipoDocumentoIdentidad
-                  ? null
-                  : Text(
-                      '${Catalogs.tiposDocumentoIdentidad[document.clienteTipoDocumento] ?? ''}'
-                      ' ${document.clienteNumeroDocumento}',
-                    ),
-            ),
-          // Guías have no amounts
-          if (!voids && document.tipoComprobante != '09')
-            ListTile(
-              title: const Text(Strings.total),
-              trailing: Text(
-                formatMoney(document.moneda, document.total),
-                style: Theme.of(context).textTheme.titleMedium,
+              title: Text(tipoComprobanteLabel(document.tipoComprobante)),
+              subtitle: Text(
+                [
+                  '${Strings.fechaEmision}: '
+                      '${formatDate(context, document.fechaEmision)}',
+                  // Not at SUNAT yet: by when it must be
+                  if (document.status == DocumentStatus.pendingSend ||
+                      document.status == DocumentStatus.exception)
+                    if (sendingDeadline(document) case final deadline?)
+                      Strings.sendingDeadline(formatDate(context, deadline)),
+                ].join('\n'),
               ),
             ),
-          if (related.any(
-            (d) => !voidingTipos.contains(d.tipoComprobante),
-          )) ...[
-            const FormSection(Strings.notes),
-            for (final note in related)
-              if (!voidingTipos.contains(note.tipoComprobante))
-                _DocumentTile(note),
-          ],
-          if (deliveries.isNotEmpty) ...[
-            const FormSection(Strings.deliveries),
-            for (final delivery in deliveries)
+            if (affectedId != null)
+              _DocumentLink(
+                affectedId,
+                label: switch (document.tipoComprobante) {
+                  final tipo when voidingTipos.contains(tipo) => Strings.voids,
+                  '09' => Strings.guiaOf,
+                  _ => Strings.affectedDocument,
+                },
+              ),
+            if (voidedById != null &&
+                (document.status == DocumentStatus.voided ||
+                    document.status == DocumentStatus.voiding))
+              _DocumentLink(voidedById, label: Strings.voidedBy),
+            // A voiding document's customer and amount are the voided one's
+            if (!voids)
+              ListTile(
+                title: Text(document.clienteNombre),
+                // "Clientes varios" have no document to show
+                subtitle:
+                    document.clienteTipoDocumento ==
+                        anonymousCustomer.tipoDocumentoIdentidad
+                    ? null
+                    : Text(
+                        '${Catalogs.tiposDocumentoIdentidad[document.clienteTipoDocumento] ?? ''}'
+                        ' ${document.clienteNumeroDocumento}',
+                      ),
+              ),
+            // Guías have no amounts
+            if (!voids && document.tipoComprobante != '09')
+              ListTile(
+                title: const Text(Strings.total),
+                trailing: Text(
+                  formatMoney(document.moneda, document.total),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            if (related.any(
+              (d) => !voidingTipos.contains(d.tipoComprobante),
+            )) ...[
+              const FormSection(Strings.notes),
+              for (final note in related)
+                if (!voidingTipos.contains(note.tipoComprobante))
+                  _DocumentTile(note),
+            ],
+            if (deliveries.isNotEmpty) ...[
+              const FormSection(Strings.deliveries),
+              for (final delivery in deliveries)
+                ListTile(
+                  dense: true,
+                  leading: Icon(switch (delivery.channel) {
+                    DeliveryChannel.email => Icons.email,
+                    DeliveryChannel.share => Icons.share,
+                  }),
+                  title: Text(delivery.recipient ?? Strings.otherApps),
+                  subtitle: Text(
+                    MaterialLocalizations.of(context)
+                        .formatShortDate(delivery.createdAt.toLocal()),
+                  ),
+                ),
+            ],
+            const FormSection(Strings.timeline),
+            // Merged repeats (e.g. hourly retries) show their last time
+            for (final event in events.reversed)
               ListTile(
                 dense: true,
-                leading: Icon(switch (delivery.channel) {
-                  DeliveryChannel.email => Icons.email,
-                  DeliveryChannel.share => Icons.share,
-                }),
-                title: Text(delivery.recipient ?? Strings.otherApps),
+                leading: Icon(
+                  event.status.icon,
+                  color: event.status.color(context),
+                ),
+                title: Text(event.status.label),
                 subtitle: Text(
-                  MaterialLocalizations.of(context)
-                      .formatShortDate(delivery.createdAt.toLocal()),
+                  [
+                    MaterialLocalizations.of(context)
+                        .formatShortDate(event.updatedAt.toLocal()),
+                    TimeOfDay.fromDateTime(event.updatedAt.toLocal())
+                        .format(context),
+                    // Code 0 (accepted) means nothing to people
+                    ?localCodeMessage(event.code) ??
+                        (event.code == '0' ? null : event.code),
+                    ?event.message,
+                  ].join(' · '),
                 ),
               ),
           ],
-          const FormSection(Strings.timeline),
-          // Merged repeats (e.g. hourly retries) show their last time
-          for (final event in events.reversed)
-            ListTile(
-              dense: true,
-              leading: Icon(
-                event.status.icon,
-                color: event.status.color(context),
-              ),
-              title: Text(event.status.label),
-              subtitle: Text(
-                [
-                  MaterialLocalizations.of(context)
-                      .formatShortDate(event.updatedAt.toLocal()),
-                  TimeOfDay.fromDateTime(event.updatedAt.toLocal())
-                      .format(context),
-                  // Code 0 (accepted) means nothing to people
-                  ?localCodeMessage(event.code) ??
-                      (event.code == '0' ? null : event.code),
-                  ?event.message,
-                ].join(' · '),
-              ),
-            ),
-        ],
+        ),
       ),
     );
   }
