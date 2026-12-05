@@ -2,9 +2,9 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
-/// Keeps the app at a readable width on tablets and wide windows, so forms
+/// Keeps a page at a readable width on tablets and wide windows, so forms
 /// and lists don't stretch across the screen. Above Material's "expanded"
-/// width (840 dp) the app is centred at that width.
+/// width (840 dp) the page is centred at that width.
 class ReadableWidth extends StatelessWidget {
   const ReadableWidth({super.key, required this.child});
 
@@ -42,4 +42,27 @@ class ReadableWidth extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The platform's page transitions, with every page at a [ReadableWidth]
+/// but the home: it lays itself out for wide windows (a list and its
+/// detail, a side menu). Pages pushed by the router and by `Navigator.push`
+/// all go through here.
+class ReadablePageTransitions extends PageTransitionsTheme {
+  const ReadablePageTransitions();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => super.buildTransitions(
+    route,
+    context,
+    animation,
+    secondaryAnimation,
+    route.isFirst ? child : ReadableWidth(child: child),
+  );
 }

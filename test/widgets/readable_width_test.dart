@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:xhandler_mobile/widgets/readable_width.dart';
@@ -54,5 +56,35 @@ void main() {
     );
     expect(padding.left, 0);
     expect(padding.right, 18);
+  });
+
+  testWidgets('pages but the first are kept at a readable width', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigator,
+        theme: ThemeData(pageTransitionsTheme: const ReadablePageTransitions()),
+        home: const Scaffold(body: Text('Inicio')),
+      ),
+    );
+    expect(tester.getSize(find.byType(Scaffold)).width, 1280);
+
+    unawaited(
+      navigator.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: Text('Formulario')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(find.byType(Scaffold).last),
+      const Rect.fromLTWH(220, 0, 840, 800),
+    );
   });
 }

@@ -65,13 +65,17 @@ class _AppState extends ConsumerState<App> {
       // Material's own colors; light or dark as the user picked, by default
       // following the phone's setting
       themeMode: appThemeMode(ref, widget.initialThemeMode),
-      theme: ThemeData(extensions: const [StatusColors.light]),
+      theme: ThemeData(
+        pageTransitionsTheme: const ReadablePageTransitions(),
+        extensions: const [StatusColors.light],
+      ),
       darkTheme: ThemeData(
         brightness: Brightness.dark,
+        pageTransitionsTheme: const ReadablePageTransitions(),
         extensions: const [StatusColors.dark],
       ),
       routerConfig: _router,
-      builder: (_, child) => ReadableWidth(child: AppLock(child: child!)),
+      builder: (_, child) => AppLock(child: child!),
     );
   }
 }

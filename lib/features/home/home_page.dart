@@ -9,6 +9,7 @@ import '../../router.dart';
 import '../../src/rust/api/sunat.dart';
 import '../../strings.dart';
 import '../../widgets/form_widgets.dart';
+import '../../widgets/readable_width.dart';
 import '../../widgets/test_mode_banner.dart';
 import '../backup/backup_page.dart';
 import '../company/certificate_status.dart';
@@ -28,8 +29,11 @@ class HomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return switch (ref.watch(activeCompanyProvider)) {
-      AsyncData(value: final company?) => _CompanyHome(company),
-      AsyncData() => const _WelcomePage(),
+      // The first page: the only one not kept at a readable width for it
+      AsyncData(value: final company?) => ReadableWidth(
+        child: _CompanyHome(company),
+      ),
+      AsyncData() => const ReadableWidth(child: _WelcomePage()),
       AsyncError() => Scaffold(
         body: ErrorRetry(onRetry: () => ref.invalidate(activeCompanyProvider)),
       ),
