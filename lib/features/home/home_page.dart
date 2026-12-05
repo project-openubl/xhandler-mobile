@@ -119,13 +119,47 @@ class _CompanyHomeState extends State<_CompanyHome> {
     }
   }
 
-  void _newDocument(BuildContext context, String tipoComprobante) =>
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) =>
-              InvoiceFormPage(company, tipoComprobante: tipoComprobante),
-        ),
-      );
+  void _open(Widget page) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+
+  /// The documents "Nuevo comprobante" offers
+  List<({IconData icon, String title, String help, Widget page})>
+  get _newDocuments => [
+    (
+      icon: Icons.point_of_sale,
+      title: Strings.quickSale,
+      help: Strings.quickSaleHelp,
+      page: QuickSalePage(company),
+    ),
+    for (final (tipo, icon, title, help) in const [
+      ('03', Icons.receipt_long, Strings.boleta, Strings.boletaHelp),
+      ('01', Icons.request_quote, Strings.factura, Strings.facturaHelp),
+    ])
+      (
+        icon: icon,
+        title: title,
+        help: help,
+        page: InvoiceFormPage(company, tipoComprobante: tipo),
+      ),
+    (
+      icon: Icons.local_shipping,
+      title: Strings.guia,
+      help: Strings.guiaHelp,
+      page: DespatchAdviceFormPage(company),
+    ),
+    for (final (tipo, title, help) in [
+      if (company.esAgentePercepcion)
+        ('40', Strings.percepcion, Strings.percepcionHelp),
+      if (company.esAgenteRetencion)
+        ('20', Strings.retencion, Strings.retencionHelp),
+    ])
+      (
+        icon: Icons.percent,
+        title: title,
+        help: help,
+        page: PerceptionRetentionFormPage(company, tipoComprobante: tipo),
+      ),
+  ];
 
   /// Asks which document to make, and opens its form
   Future<void> _chooseNewDocument() => showModalBottomSheet<void>(
@@ -139,65 +173,14 @@ class _CompanyHomeState extends State<_CompanyHome> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(
-              leading: const Icon(Icons.point_of_sale),
-              title: const Text(Strings.quickSale),
-              subtitle: const Text(Strings.quickSaleHelp),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => QuickSalePage(company),
-                  ),
-                );
-              },
-            ),
-            for (final (tipo, icon, title, help) in const [
-              ('03', Icons.receipt_long, Strings.boleta, Strings.boletaHelp),
-              ('01', Icons.request_quote, Strings.factura, Strings.facturaHelp),
-            ])
+            for (final document in _newDocuments)
               ListTile(
-                leading: Icon(icon),
-                title: Text(title),
-                subtitle: Text(help),
+                leading: Icon(document.icon),
+                title: Text(document.title),
+                subtitle: Text(document.help),
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  _newDocument(context, tipo);
-                },
-              ),
-            ListTile(
-              leading: const Icon(Icons.local_shipping),
-              title: const Text(Strings.guia),
-              subtitle: const Text(Strings.guiaHelp),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => DespatchAdviceFormPage(company),
-                  ),
-                );
-              },
-            ),
-            for (final (tipo, title, help) in [
-              if (company.esAgentePercepcion)
-                ('40', Strings.percepcion, Strings.percepcionHelp),
-              if (company.esAgenteRetencion)
-                ('20', Strings.retencion, Strings.retencionHelp),
-            ])
-              ListTile(
-                leading: const Icon(Icons.percent),
-                title: Text(title),
-                subtitle: Text(help),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => PerceptionRetentionFormPage(
-                        company,
-                        tipoComprobante: tipo,
-                      ),
-                    ),
-                  );
+                  _open(document.page);
                 },
               ),
           ],
@@ -205,6 +188,13 @@ class _CompanyHomeState extends State<_CompanyHome> {
       ),
     ),
   );
+
+  /// On wide windows, a menu under the button rather than a sheet
+  final _newDocumentMenu = MenuController();
+
+  void _toggleNewDocumentMenu() => _newDocumentMenu.isOpen
+      ? _newDocumentMenu.close()
+      : _newDocumentMenu.open();
 
   @override
   Widget build(BuildContext context) {
@@ -215,8 +205,11 @@ class _CompanyHomeState extends State<_CompanyHome> {
     };
     // Wide enough for the menu to stay open beside the list and document
     final sideMenu = size == WindowSize.large;
-    final newDocument = FloatingActionButton.extended(
-      onPressed: _chooseNewDocument,
+    final chooseNewDocument = twoPanes
+        ? _toggleNewDocumentMenu
+        : _chooseNewDocument;
+    Widget newDocument = FloatingActionButton.extended(
+      onPressed: chooseNewDocument,
       // Hovering tells a keyboard's shortcut
       tooltip: isDesktop
           ? '${Strings.newDocument} '
@@ -225,6 +218,22 @@ class _CompanyHomeState extends State<_CompanyHome> {
       icon: const Icon(Icons.add),
       label: const Text(Strings.newDocument),
     );
+    if (twoPanes) {
+      newDocument = MenuAnchor(
+        controller: _newDocumentMenu,
+        menuChildren: [
+          for (final (index, document) in _newDocuments.indexed)
+            MenuItemButton(
+              // So arrow keys work right after Ctrl+N
+              autofocus: index == 0,
+              leadingIcon: Icon(document.icon),
+              onPressed: () => _open(document.page),
+              child: Text(document.title),
+            ),
+        ],
+        child: newDocument,
+      );
+    }
     // Keyed so the filters reset when switching company
     final documents = DocumentsList(
       company,
@@ -236,7 +245,7 @@ class _CompanyHomeState extends State<_CompanyHome> {
     // Shortcuts work while the focus is on this page, which takes it
     return CallbackShortcuts(
       bindings: {
-        shortcut(LogicalKeyboardKey.keyN): _chooseNewDocument,
+        shortcut(LogicalKeyboardKey.keyN): chooseNewDocument,
         shortcut(LogicalKeyboardKey.keyF): _search.requestFocus,
       },
       child: Focus(

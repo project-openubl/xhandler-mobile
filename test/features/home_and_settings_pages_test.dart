@@ -6,6 +6,7 @@ import 'package:xhandler_mobile/data/database.dart';
 import 'package:xhandler_mobile/features/backup/backup_page.dart';
 import 'package:xhandler_mobile/features/backup/backup_service.dart';
 import 'package:xhandler_mobile/features/document/document_detail_page.dart';
+import 'package:xhandler_mobile/features/document/invoice_form_page.dart';
 import 'package:xhandler_mobile/features/home/home_page.dart';
 import 'package:xhandler_mobile/features/reports/reports_page.dart';
 import 'package:xhandler_mobile/strings.dart';
@@ -64,10 +65,43 @@ void main() {
 
       expect(find.text(Strings.products), findsOneWidget);
       expect(find.byType(DrawerButton), findsNothing);
+      // A menu under the button, not a sheet from the bottom
       await tester.tap(find.text(Strings.newDocument));
       await data.waitFor(tester, find.text(Strings.quickSale));
+      expect(find.byType(BottomSheet), findsNothing);
+      await tester.tap(find.text(Strings.factura));
+      await data.waitFor(tester, find.byType(InvoiceFormPage));
       await data.unmount(tester);
     });
+
+    testWidgets('Ctrl+N opens the menu of a wide window, for arrow keys', (
+      tester,
+    ) async {
+      final data = TestData();
+      await tester.runAsync(data.createCompany);
+      await data.pump(tester, const HomePage(), settle: false);
+      await data.waitFor(tester, find.text(Strings.noDocuments));
+      tester.view.physicalSize = const Size(2000, 1600); // 1000 dp wide
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyN);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await data.waitFor(tester, find.text(Strings.quickSale));
+      expect(find.byType(BottomSheet), findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown); // boleta
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown); // factura
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await data.waitFor(tester, find.byType(InvoiceFormPage));
+      expect(
+        tester
+            .widget<InvoiceFormPage>(find.byType(InvoiceFormPage))
+            .tipoComprobante,
+        '01',
+      );
+      await data.unmount(tester);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
     testWidgets('a keyboard opens and closes the new document sheet', (
       tester,
