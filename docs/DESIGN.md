@@ -39,6 +39,7 @@ License: Apache-2.0. UI language: Spanish (Peru). Status: in development, see §
 | Min OS | Android 8 (API 26), iOS 15 |
 | Signer | xsigner rewritten in pure Rust (Phase 0), no OpenSSL/libxml2 |
 | Desktop | Linux, Windows, macOS. Same app; no background outbox (pending documents go while it's open), no notifications, files are saved instead of shared (§8), no app lock on Linux |
+| Layout | Material 3 window sizes (`lib/window_size.dart`). From 840 dp wide: the document picked shows beside the list, and "Nuevo comprobante" is a menu rather than a sheet. From 1200 dp: the menu stays open at the side. Other pages keep a readable width (840 dp). Ctrl/⌘+N starts a document, Ctrl/⌘+F searches |
 
 ---
 

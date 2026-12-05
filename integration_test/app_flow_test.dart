@@ -13,6 +13,7 @@ import 'package:xhandler_mobile/data/tables.dart';
 import 'package:xhandler_mobile/features/company/company_repository.dart';
 import 'package:xhandler_mobile/features/document/document_repository.dart';
 import 'package:xhandler_mobile/features/document/document_status.dart';
+import 'package:xhandler_mobile/features/document/documents_list.dart';
 import 'package:xhandler_mobile/features/pdf/pdf_templates.dart';
 import 'package:xhandler_mobile/features/pdf/share_document.dart';
 import 'package:xhandler_mobile/main.dart' as app;
@@ -108,13 +109,20 @@ void main() {
               axisDirectionToAxis(widget.axisDirection) == Axis.vertical,
         )
         .hitTestable();
-    if (finder.evaluate().isNotEmpty || page.evaluate().isEmpty) return;
-    for (final step in [200.0, -200.0]) {
-      try {
-        await tester.scrollUntilVisible(finder, step, scrollable: page.last);
-        return;
-      } on StateError {
-        // Not that way
+    if (finder.evaluate().isNotEmpty) return;
+    // Wide windows have two: the list, and the document beside it
+    for (final scrollable in page.evaluate().toList().reversed) {
+      for (final step in [200.0, -200.0]) {
+        try {
+          await tester.scrollUntilVisible(
+            finder,
+            step,
+            scrollable: find.byWidget(scrollable.widget),
+          );
+          return;
+        } on StateError {
+          // Not that way
+        }
       }
     }
   }
@@ -316,7 +324,10 @@ void main() {
       timeout: const Duration(seconds: 120),
     );
     await screenshot(tester, 'boleta-voided');
-    await back(tester);
+    // A wide window shows it beside the list rather than on a page of its own
+    if (find.byType(DocumentsList).hitTestable().evaluate().isEmpty) {
+      await back(tester);
+    }
     await screenshot(tester, 'home-documents');
 
     // Reports
