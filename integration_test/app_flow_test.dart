@@ -245,7 +245,10 @@ void main() {
     await enter(tester, Strings.departamento, 'Lima');
     await enter(tester, Strings.ubigeo, '150101');
     await tapText(tester, Strings.save);
-    // The new company becomes the active one: its (empty) home shows
+    // The new company becomes the active one: its settings show, to check,
+    // over its (empty) home
+    await waitFor(tester, find.text(Strings.certificate));
+    await back(tester);
     await waitFor(tester, find.text(Strings.newDocument));
     await screenshot(tester, 'home-empty');
 

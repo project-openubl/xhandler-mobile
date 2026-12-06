@@ -1,15 +1,19 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:xhandler_mobile/data/database.dart';
+import 'package:xhandler_mobile/data/providers.dart';
 import 'package:xhandler_mobile/features/backup/backup_page.dart';
 import 'package:xhandler_mobile/features/backup/backup_service.dart';
 import 'package:xhandler_mobile/features/document/document_detail_page.dart';
 import 'package:xhandler_mobile/features/document/invoice_form_page.dart';
 import 'package:xhandler_mobile/features/home/home_page.dart';
 import 'package:xhandler_mobile/features/reports/reports_page.dart';
+import 'package:xhandler_mobile/router.dart';
 import 'package:xhandler_mobile/strings.dart';
+import 'package:xhandler_mobile/widgets/readable_width.dart';
 
 import '../helpers.dart';
 
@@ -48,29 +52,48 @@ void main() {
       await data.waitFor(tester, find.text(Strings.quickSale));
     }
 
-    testWidgets('a wide window keeps the menu open beside the documents', (
+    testWidgets('a wide window keeps the menu open beside every page', (
       tester,
     ) async {
       final data = TestData();
       await tester.runAsync(data.createCompany);
-      await data.pump(tester, const HomePage(), settle: false);
+      tester.view.physicalSize = const Size(720, 1600); // 360 dp: a phone
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databaseProvider.overrideWithValue(data.database)],
+          child: MaterialApp.router(
+            // The app's, which keep pages at a readable width
+            theme: ThemeData(
+              pageTransitionsTheme: const ReadablePageTransitions(),
+            ),
+            routerConfig: buildRouter(),
+          ),
+        ),
+      );
       await data.waitFor(tester, find.text(Strings.noDocuments));
-      expect(find.byType(DrawerButton), findsOneWidget); // a phone's width
+      expect(find.byType(DrawerButton), findsOneWidget);
+      expect(find.text(Strings.customers), findsNothing);
 
       tester.view.physicalSize = const Size(2560, 1600); // 1280 dp wide
       // The floating button leaves for the side menu
       for (var frame = 0; frame < 5; frame++) {
         await tester.pump(const Duration(milliseconds: 200));
       }
-
-      expect(find.text(Strings.products), findsOneWidget);
       expect(find.byType(DrawerButton), findsNothing);
-      // A menu under the button, not a sheet from the bottom
+
+      await tester.tap(find.text(Strings.customers));
+      await data.waitFor(tester, find.byTooltip(Strings.newCustomer));
+      expect(find.text(Strings.products), findsOneWidget);
+
+      // Its forms open beside it too
       await tester.tap(find.text(Strings.newDocument));
       await data.waitFor(tester, find.text(Strings.quickSale));
       expect(find.byType(BottomSheet), findsNothing);
       await tester.tap(find.text(Strings.factura));
       await data.waitFor(tester, find.byType(InvoiceFormPage));
+      expect(find.text(Strings.products), findsOneWidget);
       await data.unmount(tester);
     });
 

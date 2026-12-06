@@ -211,6 +211,7 @@ abstract final class Strings {
   static const lookupToken = 'Token';
 
   // Documents
+  static const documents = 'Comprobantes';
   static const newDocument = 'Nuevo comprobante';
   static const selectDocument = 'Elige un comprobante de la lista';
   static const noDocuments = 'Aún no hay comprobantes';
