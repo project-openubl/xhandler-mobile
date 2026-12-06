@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:local_auth/local_auth.dart';
@@ -5,7 +6,7 @@ import 'package:local_auth/local_auth.dart';
 import '../../app_log.dart';
 import '../../strings.dart';
 
-/// The phone's own lock: fingerprint, face, PIN, pattern or password
+/// The device's own lock: fingerprint, face, PIN, pattern or password
 class DeviceAuth {
   bool _busy = false;
 
@@ -13,14 +14,20 @@ class DeviceAuth {
   /// meanwhile, which isn't leaving it
   bool get busy => _busy;
 
-  /// Whether the phone has a screen lock to ask for
+  /// Whether this platform has a system unlock dialog the app can use:
+  /// Linux has none
+  static bool get supported => defaultTargetPlatform != TargetPlatform.linux;
+
+  /// Whether the device has a screen lock to ask for
   Future<bool> isAvailable() => LocalAuthentication().isDeviceSupported();
 
   /// `true` once the user proved it's them; `false` if they didn't or a
   /// dialog is already open. A phone whose screen lock was removed has
   /// nothing to ask, so it's `true` too: otherwise the app could never be
-  /// opened again.
+  /// opened again. Same on a platform without a system unlock dialog, or a
+  /// Windows PC without Windows Hello, with a lock restored from a backup.
   Future<bool> authenticate() async {
+    if (!supported) return true;
     if (_busy) return false;
     _busy = true;
     try {
@@ -29,7 +36,7 @@ class DeviceAuth {
         persistAcrossBackgrounding: true,
       );
     } on LocalAuthException catch (error) {
-      if (error.code == LocalAuthExceptionCode.noCredentialsSet) return true;
+      if (_nothingToAsk(error.code)) return true;
       if (error.code != LocalAuthExceptionCode.userCanceled) {
         AppLog.error('Unlocking', error);
       }
@@ -41,6 +48,14 @@ class DeviceAuth {
       _busy = false;
     }
   }
+
+  /// The device has no lock to ask for. Windows reports a PC without
+  /// Windows Hello (which covers its PIN too) as having no biometrics.
+  static bool _nothingToAsk(LocalAuthExceptionCode code) =>
+      code == LocalAuthExceptionCode.noCredentialsSet ||
+      (defaultTargetPlatform == TargetPlatform.windows &&
+          (code == LocalAuthExceptionCode.noBiometricHardware ||
+              code == LocalAuthExceptionCode.noBiometricsEnrolled));
 }
 
 final deviceAuthProvider = Provider((ref) => DeviceAuth());

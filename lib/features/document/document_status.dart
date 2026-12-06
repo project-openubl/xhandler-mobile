@@ -25,7 +25,7 @@ extension DocumentStatusView on DocumentStatus {
   /// What it means for the user
   String get help => switch (this) {
     DocumentStatus.pendingSend =>
-      'Guardado en el teléfono. Se enviará a SUNAT automáticamente.',
+      'Guardado en el dispositivo. Se enviará a SUNAT automáticamente.',
     DocumentStatus.inProgress =>
       'SUNAT lo está procesando. Se consultará automáticamente.',
     DocumentStatus.accepted => 'SUNAT aceptó el comprobante.',

@@ -11,6 +11,7 @@ import 'package:xhandler_mobile/features/customer/customer_repository.dart';
 import 'package:xhandler_mobile/features/customer/lookup_settings_page.dart';
 import 'package:xhandler_mobile/features/product/product_form_page.dart';
 import 'package:xhandler_mobile/features/product/product_repository.dart';
+import 'package:xhandler_mobile/features/product/products_page.dart';
 import 'package:xhandler_mobile/strings.dart';
 
 import '../helpers.dart';
@@ -69,6 +70,45 @@ void main() {
     await tester.tap(find.text(Strings.discard));
     await tester.pumpAndSettle();
     expect(find.byType(ProductFormPage), findsNothing);
+    await data.unmount(tester);
+  });
+
+  testWidgets('a wide window opens products beside the list', (tester) async {
+    final data = TestData();
+    final company = await tester.runAsync(data.createCompany);
+    await data.pump(tester, ProductsPage(company!), settle: false);
+    tester.view.physicalSize = const Size(2000, 1600); // 1000 dp wide
+    await data.waitFor(tester, find.text(Strings.chooseProduct));
+    await tester.pump(const Duration(seconds: 1)); // the page slides in
+
+    // A new one, saved, leaves the list with it
+    await tester.tap(find.byTooltip(Strings.newProduct));
+    await data.waitFor(tester, find.byType(ProductFormPage));
+    await tester.enterText(_field('${Strings.descripcion} *'), 'Café');
+    await tester.enterText(_field('${Strings.precio} (PEN) *'), '4.50');
+    await data.tapAndWait(tester);
+    await data.waitFor(tester, find.text(Strings.chooseProduct));
+    expect(find.byType(ProductFormPage), findsNothing);
+    expect(find.byType(ProductsPage), findsOneWidget);
+
+    // Picked, it shows beside the list, its row highlighted
+    await tester.tap(find.text('Café'));
+    await data.waitFor(tester, find.byType(ProductFormPage));
+    final row = find.ancestor(
+      of: find.text('Café').first,
+      matching: find.byType(ListTile),
+    );
+    expect(tester.widget<ListTile>(row).selected, isTrue);
+
+    // Picking another asks before losing what was typed there
+    await tester.enterText(_field('${Strings.descripcion} *'), 'Café pasado');
+    await tester.pump();
+    await tester.tap(find.byTooltip(Strings.newProduct));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.discardChanges), findsOneWidget);
+    await tester.tap(find.text(Strings.discard));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.chooseProduct), findsOneWidget);
     await data.unmount(tester);
   });
 

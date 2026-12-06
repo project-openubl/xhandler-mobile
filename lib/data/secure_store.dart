@@ -21,7 +21,8 @@ enum CompanySecret {
   smtpPassword,
 }
 
-/// Secrets of a company, kept in the Android Keystore / iOS Keychain
+/// Secrets of a company, kept in the Android Keystore, the Apple Keychain,
+/// the Linux keyring (libsecret) or DPAPI-encrypted files on Windows
 class CompanySecrets {
   const CompanySecrets(this._values);
 
@@ -62,6 +63,10 @@ class SecureStore {
             iOptions: IOSOptions(
               accessibility: KeychainAccessibility.first_unlock_this_device,
             ),
+            // The legacy keychain: the data protection one needs Keychain
+            // Sharing, so a provisioning profile, and a build signed for one
+            // Mac wouldn't open on the others
+            mOptions: MacOsOptions(usesDataProtectionKeychain: false),
           );
 
   final FlutterSecureStorage _storage;

@@ -1,4 +1,5 @@
 import 'package:clock/clock.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,6 +50,24 @@ class _FlakyPlatform extends LocalAuthPlatform {
   }) async {
     if (++calls == 1) throw PlatformException(code: 'no_activity');
     return true;
+  }
+}
+
+/// A platform whose unlock dialog fails with [code]
+class _FailingPlatform extends LocalAuthPlatform {
+  _FailingPlatform(this.code);
+
+  final LocalAuthExceptionCode code;
+  var calls = 0;
+
+  @override
+  Future<bool> authenticate({
+    required String localizedReason,
+    required Iterable<AuthMessages> authMessages,
+    AuthenticationOptions options = const AuthenticationOptions(),
+  }) async {
+    calls++;
+    throw LocalAuthException(code: code);
   }
 }
 
@@ -273,5 +292,33 @@ void main() {
     expect(auth.busy, isFalse);
     expect(await auth.authenticate(), isTrue);
     expect(platform.calls, 2);
+  });
+
+  group('DeviceAuth', () {
+    tearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    test('opens a restored lock on Linux without asking', () async {
+      final platform = _FailingPlatform(LocalAuthExceptionCode.unknownError);
+      LocalAuthPlatform.instance = platform;
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+
+      expect(await DeviceAuth().authenticate(), isTrue);
+      expect(platform.calls, 0);
+    });
+
+    test('opens a restored lock on Windows without Windows Hello', () async {
+      for (final code in [
+        LocalAuthExceptionCode.noBiometricHardware,
+        LocalAuthExceptionCode.noBiometricsEnrolled,
+      ]) {
+        LocalAuthPlatform.instance = _FailingPlatform(code);
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        expect(await DeviceAuth().authenticate(), isTrue, reason: '$code');
+
+        // A phone falls back to its PIN: the same error doesn't open it
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        expect(await DeviceAuth().authenticate(), isFalse, reason: '$code');
+      }
+    });
   });
 }

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../data/database.dart';
+import '../../share_files.dart';
 import '../../src/rust/api/sunat.dart';
 import '../document/document_repository.dart';
 import 'document_view.dart';
@@ -62,26 +63,18 @@ String _guiaQr(Document guia, Uint8List? cdr) {
   return link ?? (throw MissingGuiaQrError(guia.id));
 }
 
-/// Shares [files] with an app the user picks; [anchor] places the share
-/// sheet on iPads. `false` when the user closed the sheet.
-Future<bool> shareFiles(
+/// Shares [files] with an app the user picks, or saves them on desktops
+/// ([shareFiles]). `false` when the user closed the sheet or dialog.
+Future<bool> shareDeliveryFiles(
   List<DeliveryFile> files, {
   required String subject,
   required BuildContext anchor,
-}) async {
-  final box = anchor.findRenderObject() as RenderBox?;
-  final result = await SharePlus.instance.share(
-    ShareParams(
-      files: [
-        for (final file in files)
-          XFile.fromData(file.bytes, name: file.name, mimeType: file.mimeType),
-      ],
-      fileNameOverrides: [for (final file in files) file.name],
-      subject: subject,
-      sharePositionOrigin: box == null
-          ? null
-          : box.localToGlobal(Offset.zero) & box.size,
-    ),
-  );
-  return result.status != ShareResultStatus.dismissed;
-}
+}) => shareFiles(
+  [
+    for (final file in files)
+      XFile.fromData(file.bytes, name: file.name, mimeType: file.mimeType),
+  ],
+  names: [for (final file in files) file.name],
+  subject: subject,
+  anchor: anchor,
+);

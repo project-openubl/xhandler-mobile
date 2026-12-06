@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:xhandler_mobile/router.dart';
 import 'package:xhandler_mobile/widgets/readable_width.dart';
 
 void main() {
@@ -54,5 +57,83 @@ void main() {
     );
     expect(padding.left, 0);
     expect(padding.right, 18);
+  });
+
+  testWidgets('pages but the home are kept at a readable width', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigator,
+        theme: ThemeData(pageTransitionsTheme: const ReadablePageTransitions()),
+        home: const Scaffold(body: Text('Inicio')),
+      ),
+    );
+    expect(tester.getSize(find.byType(Scaffold)).width, 1280);
+
+    unawaited(
+      navigator.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: Text('Formulario')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(find.byType(Scaffold).last),
+      const Rect.fromLTWH(220, 0, 840, 800),
+    );
+  });
+
+  testWidgets('a first page other than the home is kept readable too', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(pageTransitionsTheme: const ReadablePageTransitions()),
+        onGenerateRoute: (_) => null,
+        // The only page, as after the router goes to it
+        onGenerateInitialRoutes: (_) => [
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(name: '/backup'),
+            builder: (_) => const Scaffold(body: Text('Copia de seguridad')),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(find.byType(Scaffold).last),
+      const Rect.fromLTWH(220, 0, 840, 800),
+    );
+  });
+
+  testWidgets('pages with a list and its detail use the whole width', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(pageTransitionsTheme: const ReadablePageTransitions()),
+        onGenerateRoute: (_) => null,
+        onGenerateInitialRoutes: (_) => [
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(name: Routes.customers),
+            builder: (_) => const Scaffold(body: Text('Clientes')),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(Scaffold)).width, 1280);
   });
 }

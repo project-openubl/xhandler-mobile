@@ -211,7 +211,12 @@ abstract final class Strings {
   static const lookupToken = 'Token';
 
   // Documents
+  static const documents = 'Comprobantes';
   static const newDocument = 'Nuevo comprobante';
+  static const selectDocument = 'Elige un comprobante de la lista';
+  static const chooseCustomer = 'Elige un cliente de la lista';
+  static const chooseProduct = 'Elige un producto de la lista';
+  static const chooseSetting = 'Elige qué revisar de la lista';
   static const noDocuments = 'Aún no hay comprobantes';
   static const searchDocuments = 'Buscar por número o cliente';
   static const filterAll = 'Todos';
@@ -262,7 +267,7 @@ abstract final class Strings {
       'El certificado digital venció. Importa el renovado en Empresa → '
       'Certificado digital para seguir emitiendo.';
   static const viewDocument = 'Ver comprobante';
-  static const documentNotFound = 'El comprobante no está en este teléfono';
+  static const documentNotFound = 'El comprobante no está en este dispositivo';
   static const done = 'Listo';
   static const timeline = 'Historial';
   static const sunatAnswer = 'Respuesta de SUNAT';
@@ -381,6 +386,7 @@ abstract final class Strings {
   static const deliveries = 'Envíos al cliente';
   static const sendByEmail = 'Correo';
   static const otherApps = 'Otras aplicaciones';
+  static const saveFiles = 'Guardar archivos';
   static const send = 'Enviar';
   static const sending = 'Enviando…';
   static String emailSent(String to) => 'Enviado a $to';
@@ -412,7 +418,7 @@ abstract final class Strings {
   static const backupHelp =
       'Guarda todo (empresas, comprobantes, certificados y credenciales) en '
       'un archivo protegido con una contraseña. Guárdalo en un lugar seguro, '
-      'como Google Drive o tu correo, para restaurarlo en otro teléfono. '
+      'como Google Drive o tu correo, para restaurarlo en otro dispositivo. '
       'Los comprobantes (XML y CDR) se deben conservar por varios años: '
       'haz copias seguido.';
   static const noBackupYet = 'Aún no has hecho una copia de seguridad.';
@@ -427,21 +433,21 @@ abstract final class Strings {
   static const backupCreated = 'Copia de seguridad guardada';
   static const restoreBackup = 'Restaurar copia de seguridad';
   static const restoreWarning =
-      'Se reemplazará todo lo que hay en este teléfono por el contenido de '
+      'Se reemplazará todo lo que hay en este dispositivo por el contenido de '
       'la copia.';
   static const restore = 'Restaurar';
   static String exportCompany(String name) => 'Exportar solo $name';
   static const importCompanies = 'Importar empresas de una copia';
   static const importHelp =
-      'Se agregan las empresas de la copia que no están en este teléfono, '
+      'Se agregan las empresas de la copia que no están en este dispositivo, '
       'con sus comprobantes, certificado y credenciales; lo demás no cambia. '
-      'Si una empresa sigue emitiendo en otro teléfono, usa series '
+      'Si una empresa sigue emitiendo en otro dispositivo, usa series '
       'distintas en cada uno.';
   static const import = 'Importar';
   static const importing = 'Importando…';
   static String imported(String names) => 'Se agregó: $names';
   static const nothingToImport =
-      'Las empresas de la copia ya están en este teléfono.';
+      'Las empresas de la copia ya están en este dispositivo.';
   static const restoring = 'Restaurando…';
   static const wrongBackupPassword =
       'La contraseña no es correcta o el archivo está dañado.';
@@ -485,9 +491,9 @@ abstract final class Strings {
   // Appearance
   static const appearance = 'Apariencia';
   static const themeMode = 'Tema';
-  static const themeSystem = 'Según el teléfono';
+  static const themeSystem = 'Según el dispositivo';
   static const themeSystemHelp =
-      'Claro u oscuro, como esté configurado el teléfono';
+      'Claro u oscuro, como esté configurado el dispositivo';
   static const themeLight = 'Claro';
   static const themeDark = 'Oscuro';
 
@@ -495,16 +501,20 @@ abstract final class Strings {
   static const security = 'Seguridad';
   static const appLock = 'Bloqueo de la app';
   static const appLockHelp =
-      'Pide la huella, el rostro o el PIN del teléfono para abrir la app. '
+      'Pide la huella, el rostro o el PIN del dispositivo para abrir la app. '
       'Mientras está activo, la app no se ve en las apps recientes ni en '
       'capturas de pantalla.';
+  static const appLockHelpDesktop =
+      'Pide Windows Hello o Touch ID (o la contraseña del equipo) para abrir '
+      'la app.';
   static const lockOff = 'Desactivado';
   static const lockImmediately = 'Al salir de la app';
   static String lockAfter(int minutes) => minutes == 1
       ? 'Tras 1 minuto fuera de la app'
       : 'Tras $minutes minutos fuera de la app';
   static const lockNeedsScreenLock =
-      'Configura primero un bloqueo de pantalla en el teléfono.';
+      'Configura primero un bloqueo en el dispositivo (PIN, huella o Windows '
+      'Hello).';
   static const locked = 'XHandler está bloqueado';
   static const unlock = 'Desbloquear';
   static const unlockReason = 'Desbloquea XHandler';
@@ -523,6 +533,7 @@ abstract final class Strings {
   static const sunatBetaCheckBuilding = 'Creando y firmando…';
   static const sunatBetaCheckSending = 'Enviando a SUNAT beta…';
   static const shareErrorLog = 'Compartir registro de errores';
+  static const saveErrorLog = 'Guardar registro de errores';
   static const shareErrorLogHelp =
       'Errores que la app no pudo mostrar, para enviarlos a soporte. No '
       'incluye contraseñas ni certificados.';

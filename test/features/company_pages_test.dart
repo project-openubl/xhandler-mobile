@@ -6,6 +6,7 @@ import 'package:xhandler_mobile/data/providers.dart';
 import 'package:xhandler_mobile/data/secure_store.dart';
 import 'package:xhandler_mobile/features/company/active_company_page.dart';
 import 'package:xhandler_mobile/features/company/company_form_page.dart';
+import 'package:xhandler_mobile/features/company/company_settings_page.dart';
 import 'package:xhandler_mobile/features/company/credentials_page.dart';
 import 'package:xhandler_mobile/features/series/series_page.dart';
 import 'package:xhandler_mobile/strings.dart';
@@ -189,6 +190,23 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('home'), findsOneWidget);
+    await data.unmount(tester);
+  });
+
+  testWidgets('a wide window opens company settings beside their list', (
+    tester,
+  ) async {
+    final data = TestData();
+    final company = (await tester.runAsync(data.createCompany))!;
+    await data.pump(tester, CompanySettingsPage(company), settle: false);
+    tester.view.physicalSize = const Size(2000, 1600); // 1000 dp wide
+    await data.waitFor(tester, find.text(Strings.chooseSetting));
+    await tester.pump(const Duration(seconds: 1)); // the page slides in
+
+    await tester.tap(find.text(Strings.credentials));
+    await data.waitFor(tester, find.byType(CredentialsPage));
+    expect(find.text(Strings.chooseSetting), findsNothing);
+    expect(find.text(Strings.certificate), findsOneWidget); // the list stays
     await data.unmount(tester);
   });
 }

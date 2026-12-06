@@ -1,7 +1,8 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,6 +26,7 @@ import 'package:xhandler_mobile/features/document/perception_retention_form_page
 import 'package:xhandler_mobile/features/document/quick_sale_page.dart';
 import 'package:xhandler_mobile/features/document/sunat_answer.dart';
 import 'package:xhandler_mobile/features/document/sunat_bridge.dart';
+import 'package:xhandler_mobile/features/home/home_page.dart';
 import 'package:xhandler_mobile/features/product/product_repository.dart';
 import 'package:xhandler_mobile/src/rust/api/error.dart';
 import 'package:xhandler_mobile/src/rust/api/sunat.dart';
@@ -631,6 +633,56 @@ void main() {
     await data.unmount(tester);
   });
 
+  testWidgets("a document's text is copied with a mouse and Ctrl+C", (
+    tester,
+  ) async {
+    final data = TestData();
+    final bridge = FakeBridge();
+    final service = serviceFor(data, bridge);
+    final factura = await acceptedFactura(tester, data, service, bridge);
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    await pumpPage(
+      tester,
+      data,
+      service,
+      bridge,
+      DocumentDetailPage(documentId: factura.id),
+    );
+    final help = find.text(DocumentStatus.accepted.help);
+    await pumpUntil(tester, () => help.evaluate().isNotEmpty);
+    final drag = await tester.startGesture(
+      tester.getRect(help).centerLeft,
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump();
+    await drag.moveTo(tester.getRect(help).centerRight);
+    await drag.up();
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+
+    expect(copied, DocumentStatus.accepted.help);
+    await data.unmount(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
   testWidgets('a factura is voided from its page', (tester) async {
     final data = TestData();
     final bridge = FakeBridge();
@@ -945,6 +997,38 @@ void main() {
     bridge.responses.add(_accepted);
     await tester.tap(find.text(DocumentStatus.exception.actionLabel!));
     await pumpUntil(tester, () => shows(DocumentStatus.accepted.help));
+    await data.unmount(tester);
+  });
+
+  testWidgets('a wide window shows the document picked next to the list', (
+    tester,
+  ) async {
+    final data = TestData();
+    final bridge = FakeBridge();
+    final service = serviceFor(data, bridge);
+    await acceptedFactura(tester, data, service, bridge);
+    await pumpPage(tester, data, service, bridge, const HomePage());
+    tester.view.physicalSize = const Size(2560, 1600); // 1280 dp wide
+    final row = find.textContaining('F001-00000001 ·');
+    await pumpUntil(
+      tester,
+      () => shows(Strings.selectDocument) && row.evaluate().isNotEmpty,
+    );
+
+    await tester.tap(row);
+    await pumpUntil(tester, () => shows(Strings.timeline));
+    // Next to the list, not on a page of its own
+    expect(row, findsOneWidget);
+    expect(find.text('F001-00000001'), findsOneWidget); // the detail's title
+
+    // A phone-wide window shows only the list, and a tap opens the page
+    tester.view.physicalSize = const Size(1080, 3000);
+    await tester.pump();
+    expect(find.byType(DocumentDetailPage), findsNothing);
+    await tester.tap(row);
+    await pumpUntil(tester, () => shows(Strings.timeline));
+    await tester.pump(const Duration(seconds: 1)); // the page slides in
+    expect(row, findsNothing);
     await data.unmount(tester);
   });
 

@@ -1,13 +1,19 @@
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:xhandler_mobile/data/database.dart';
+import 'package:xhandler_mobile/data/providers.dart';
 import 'package:xhandler_mobile/features/backup/backup_page.dart';
 import 'package:xhandler_mobile/features/backup/backup_service.dart';
 import 'package:xhandler_mobile/features/document/document_detail_page.dart';
+import 'package:xhandler_mobile/features/document/invoice_form_page.dart';
 import 'package:xhandler_mobile/features/home/home_page.dart';
 import 'package:xhandler_mobile/features/reports/reports_page.dart';
+import 'package:xhandler_mobile/router.dart';
 import 'package:xhandler_mobile/strings.dart';
+import 'package:xhandler_mobile/widgets/readable_width.dart';
 
 import '../helpers.dart';
 
@@ -45,6 +51,143 @@ void main() {
       await tester.tap(find.text(Strings.newDocument));
       await data.waitFor(tester, find.text(Strings.quickSale));
     }
+
+    testWidgets('a wide window keeps the menu open beside every page', (
+      tester,
+    ) async {
+      final data = TestData();
+      await tester.runAsync(data.createCompany);
+      tester.view.physicalSize = const Size(720, 1600); // 360 dp: a phone
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databaseProvider.overrideWithValue(data.database)],
+          child: MaterialApp.router(
+            // The app's, which keep pages at a readable width
+            theme: ThemeData(
+              pageTransitionsTheme: const ReadablePageTransitions(),
+            ),
+            routerConfig: buildRouter(),
+          ),
+        ),
+      );
+      await data.waitFor(tester, find.text(Strings.noDocuments));
+      expect(find.byType(DrawerButton), findsOneWidget);
+      expect(find.text(Strings.customers), findsNothing);
+
+      tester.view.physicalSize = const Size(2560, 1600); // 1280 dp wide
+      // The floating button leaves for the side menu
+      for (var frame = 0; frame < 5; frame++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(find.byType(DrawerButton), findsNothing);
+
+      await tester.tap(find.text(Strings.customers));
+      await data.waitFor(tester, find.byTooltip(Strings.newCustomer));
+      expect(find.text(Strings.products), findsOneWidget);
+
+      // Its forms open beside it too
+      await tester.tap(find.text(Strings.newDocument));
+      await data.waitFor(tester, find.text(Strings.quickSale));
+      expect(find.byType(BottomSheet), findsNothing);
+      await tester.tap(find.text(Strings.factura));
+      await data.waitFor(tester, find.byType(InvoiceFormPage));
+      expect(find.text(Strings.products), findsOneWidget);
+      await data.unmount(tester);
+    });
+
+    testWidgets('a phone in landscape keeps one pane', (tester) async {
+      final data = TestData();
+      await tester.runAsync(data.createCompany);
+      await data.pump(tester, const HomePage(), settle: false);
+      await data.waitFor(tester, find.text(Strings.noDocuments));
+      tester.view.physicalSize = const Size(1688, 780); // 844 × 390 dp
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.selectDocument), findsNothing);
+      await tester.tap(find.text(Strings.newDocument));
+      await data.waitFor(tester, find.text(Strings.quickSale));
+      expect(find.byType(BottomSheet), findsOneWidget);
+      await data.unmount(tester);
+    });
+
+    testWidgets('Ctrl+N opens the menu of a wide window, for arrow keys', (
+      tester,
+    ) async {
+      final data = TestData();
+      await tester.runAsync(data.createCompany);
+      await data.pump(tester, const HomePage(), settle: false);
+      await data.waitFor(tester, find.text(Strings.noDocuments));
+      tester.view.physicalSize = const Size(2000, 1600); // 1000 dp wide
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyN);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await data.waitFor(tester, find.text(Strings.quickSale));
+      expect(find.byType(BottomSheet), findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown); // boleta
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown); // factura
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await data.waitFor(tester, find.byType(InvoiceFormPage));
+      expect(
+        tester
+            .widget<InvoiceFormPage>(find.byType(InvoiceFormPage))
+            .tipoComprobante,
+        '01',
+      );
+      await data.unmount(tester);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
+    testWidgets('a keyboard opens and closes the new document sheet', (
+      tester,
+    ) async {
+      final data = TestData();
+      await tester.runAsync(data.createCompany);
+      await data.pump(tester, const HomePage(), settle: false);
+      await data.waitFor(tester, find.text(Strings.noDocuments));
+
+      // Tab until "Nuevo comprobante" has the focus
+      bool newDocumentFocused() =>
+          Focus.of(tester.element(find.text(Strings.newDocument))).hasFocus;
+      for (var tab = 0; tab < 20 && !newDocumentFocused(); tab++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      expect(newDocumentFocused(), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.quickSale), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.quickSale), findsNothing);
+      expect(newDocumentFocused(), isTrue);
+      await data.unmount(tester);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
+    testWidgets('Ctrl+F searches and Ctrl+N starts a document', (tester) async {
+      final data = TestData();
+      await tester.runAsync(data.createCompany);
+      await data.pump(tester, const HomePage(), settle: false);
+      await data.waitFor(tester, find.text(Strings.noDocuments));
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump();
+      final search = tester.widget<SearchBar>(find.byType(SearchBar));
+      expect(search.focusNode!.hasFocus, isTrue);
+
+      // Even while typing a search
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyN);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await data.waitFor(tester, find.text(Strings.quickSale));
+      await data.unmount(tester);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
     testWidgets('offers no percepciones or retenciones to other companies', (
       tester,

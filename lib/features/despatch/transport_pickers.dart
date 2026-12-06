@@ -94,6 +94,7 @@ Future<R?> _pick<R, T>(
 }) => showModalBottomSheet<R>(
   context: context,
   isScrollControlled: true,
+  useSafeArea: true,
   builder: (sheetContext) => SafeArea(
     child: Consumer(
       builder: (context, ref, _) {

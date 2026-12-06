@@ -109,10 +109,10 @@ class _QuickSalePageState extends ConsumerState<QuickSalePage> {
       draft: draft,
     );
     if (issued == null || !mounted) return;
-    final view = await showModalBottomSheet<bool>(
-      context: context,
-      builder: (_) =>
-          EmitResultSheet(status: issued.status, doneLabel: Strings.newSale),
+    final view = await showEmitResult(
+      context,
+      issued.status,
+      doneLabel: Strings.newSale,
     );
     if (!mounted) return;
     _cart.clear();
