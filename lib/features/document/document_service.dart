@@ -532,11 +532,18 @@ class DocumentService {
       );
     }
     // Claims it: the app and the background outbox use separate database
-    // connections, and only one of them must send it
+    // connections, and only one of them must send it. Dates are stored to
+    // the second, so updatedAt may not change within one; the claim always
+    // moves the next attempt on.
+    final previousAttempt = found.nextAttemptAt;
     final claimed =
         await (_db.update(_db.documents)..where(
               (d) =>
-                  d.id.equals(documentId) & d.updatedAt.equals(found.updatedAt),
+                  d.id.equals(documentId) &
+                  d.updatedAt.equals(found.updatedAt) &
+                  (previousAttempt == null
+                      ? d.nextAttemptAt.isNull()
+                      : d.nextAttemptAt.equals(previousAttempt)),
             ))
             .write(
               DocumentsCompanion(
