@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:xhandler_mobile/router.dart';
 import 'package:xhandler_mobile/widgets/readable_width.dart';
 
 void main() {
@@ -101,8 +102,8 @@ void main() {
         // The only page, as after the router goes to it
         onGenerateInitialRoutes: (_) => [
           MaterialPageRoute<void>(
-            settings: const RouteSettings(name: '/company'),
-            builder: (_) => const Scaffold(body: Text('Empresa')),
+            settings: const RouteSettings(name: '/backup'),
+            builder: (_) => const Scaffold(body: Text('Copia de seguridad')),
           ),
         ],
       ),
@@ -112,5 +113,27 @@ void main() {
       tester.getRect(find.byType(Scaffold).last),
       const Rect.fromLTWH(220, 0, 840, 800),
     );
+  });
+
+  testWidgets('pages with a list and its detail use the whole width', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(pageTransitionsTheme: const ReadablePageTransitions()),
+        onGenerateRoute: (_) => null,
+        onGenerateInitialRoutes: (_) => [
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(name: Routes.customers),
+            builder: (_) => const Scaffold(body: Text('Clientes')),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(Scaffold)).width, 1280);
   });
 }

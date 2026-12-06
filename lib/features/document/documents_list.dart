@@ -282,9 +282,6 @@ class _DocumentTile extends StatelessWidget {
           // Notas de crédito subtract (U+2212, the minus sign)
           : Text(document.tipoComprobante == '07' ? '−$amount' : amount),
       selected: selected,
-      // Which one the detail next to the list shows; the text color alone
-      // is easy to miss
-      selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
       onTap: () => switch (onOpen) {
         final open? => open(document.id),
         null => Navigator.of(context).push(

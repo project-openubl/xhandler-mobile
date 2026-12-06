@@ -214,6 +214,9 @@ abstract final class Strings {
   static const documents = 'Comprobantes';
   static const newDocument = 'Nuevo comprobante';
   static const selectDocument = 'Elige un comprobante de la lista';
+  static const chooseCustomer = 'Elige un cliente de la lista';
+  static const chooseProduct = 'Elige un producto de la lista';
+  static const chooseSetting = 'Elige qué revisar de la lista';
   static const noDocuments = 'Aún no hay comprobantes';
   static const searchDocuments = 'Buscar por número o cliente';
   static const filterAll = 'Todos';

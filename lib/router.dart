@@ -20,6 +20,7 @@ import 'features/lock/security_page.dart';
 import 'features/product/products_page.dart';
 import 'features/reports/reports_page.dart';
 import 'features/series/series_page.dart';
+import 'widgets/readable_width.dart';
 
 /// Routes of the app. Pages under `/company` work on the active company.
 abstract final class Routes {
@@ -44,9 +45,13 @@ abstract final class Routes {
 }
 
 /// Under the home, so going to a page leaves the home beneath it to go
-/// back to: the paths are relative to it
-GoRoute _route(String path, Widget Function(GoRouterState) page) =>
-    GoRoute(path: path.substring(1), builder: (_, state) => page(state));
+/// back to: the paths are relative to it. Named by its whole path, which
+/// its page takes as name (see [ReadablePageTransitions]).
+GoRoute _route(String path, Widget Function(GoRouterState) page) => GoRoute(
+  path: path.substring(1),
+  name: path,
+  builder: (_, state) => page(state),
+);
 
 GoRoute _companyRoute(String path, Widget Function(Company) page) =>
     _route(path, (_) => ActiveCompanyPage(builder: page));

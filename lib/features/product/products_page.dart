@@ -7,6 +7,7 @@ import '../../catalogs.dart';
 import '../../data/database.dart';
 import '../../strings.dart';
 import '../../widgets/form_widgets.dart';
+import '../../widgets/list_detail.dart';
 import '../../widgets/search_list_page.dart';
 import 'product_form_page.dart';
 import 'product_repository.dart';
@@ -17,20 +18,30 @@ class ProductsPage extends StatelessWidget {
   final Company company;
 
   @override
-  Widget build(BuildContext context) {
-    void open([Product? product]) => Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ProductFormPage(company, product: product),
-      ),
-    );
-
-    return SearchListPage(
-      title: Strings.products,
-      addTooltip: Strings.newProduct,
-      onAdd: open,
-      list: (search) => ProductList(company, search: search, onTap: open),
-    );
-  }
+  Widget build(BuildContext context) => ListDetail(
+    hint: Strings.chooseProduct,
+    child: Builder(
+      builder: (context) {
+        final detail = ListDetail.of(context);
+        void open([Product? product]) => detail.open(
+          context,
+          product?.id ?? ListDetail.newItem,
+          ProductFormPage(company, product: product),
+        );
+        return SearchListPage(
+          title: Strings.products,
+          addTooltip: Strings.newProduct,
+          onAdd: open,
+          list: (search) => ProductList(
+            company,
+            search: search,
+            onTap: open,
+            selectedId: detail.selected,
+          ),
+        );
+      },
+    ),
+  );
 }
 
 /// The company's products matching [search], favorites first
@@ -42,11 +53,15 @@ class ProductList extends ConsumerWidget {
     required this.onTap,
     this.showFavorite = true,
     this.controller,
+    this.selectedId,
   });
 
   final Company company;
   final String search;
   final ValueChanged<Product> onTap;
+
+  /// The product shown beside the list, if any
+  final Object? selectedId;
 
   /// Star to mark favorites (the catalog page, not the pickers)
   final bool showFavorite;
@@ -84,6 +99,7 @@ class ProductList extends ConsumerWidget {
                           ),
                     )
                   : null,
+              selected: product.id == selectedId,
               onTap: () => onTap(product),
             ),
         ],

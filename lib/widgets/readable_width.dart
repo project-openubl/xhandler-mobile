@@ -47,9 +47,9 @@ class ReadableWidth extends StatelessWidget {
 }
 
 /// The platform's page transitions, with every page at a [ReadableWidth]
-/// but the home: it lays itself out for wide windows (a list and its
-/// detail, a side menu). Pages pushed by the router and by `Navigator.push`
-/// all go through here.
+/// but those with a list and its detail (the item picked beside the list,
+/// at a readable width itself). Pages pushed by the router and by
+/// `Navigator.push` all go through here.
 class ReadablePageTransitions extends PageTransitionsTheme {
   const ReadablePageTransitions();
 
@@ -67,6 +67,15 @@ class ReadablePageTransitions extends PageTransitionsTheme {
     secondaryAnimation,
     // By name: the first page isn't always the home, e.g. after creating
     // the first company the router goes straight to its settings
-    route.settings.name == Routes.home ? child : ReadableWidth(child: child),
+    _listDetail.contains(route.settings.name)
+        ? child
+        : ReadableWidth(child: child),
   );
+
+  static const _listDetail = {
+    Routes.home,
+    Routes.customers,
+    Routes.products,
+    Routes.companySettings,
+  };
 }

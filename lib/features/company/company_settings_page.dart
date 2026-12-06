@@ -8,76 +8,120 @@ import '../../router.dart';
 import '../../src/rust/api/sunat.dart';
 import '../../strings.dart';
 import '../../widgets/form_widgets.dart';
+import '../../widgets/list_detail.dart';
+import '../customer/lookup_settings_page.dart';
+import '../delivery/email_settings_page.dart';
+import '../diagnostics/diagnostics_page.dart';
+import '../series/series_page.dart';
 import '../series/series_repository.dart';
+import 'certificate_page.dart';
+import 'company_form_page.dart';
 import 'company_repository.dart';
+import 'credentials_page.dart';
 
 /// Settings of the active company
-class CompanySettingsPage extends ConsumerWidget {
+class CompanySettingsPage extends StatelessWidget {
   const CompanySettingsPage(this.company, {super.key});
 
   final Company company;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final testMode = company.sunatEnvironment == SunatEnvironment.beta;
-    final error = Theme.of(context).colorScheme.error;
-    return Scaffold(
-      appBar: AppBar(title: Text(company.razonSocial)),
-      body: ListView(
-        children: [
-          ListTile(
-            leading: const Icon(Icons.business),
-            title: const Text(Strings.companyData),
-            subtitle: Text(company.ruc),
-            onTap: () => context.push(Routes.editCompany),
+  Widget build(BuildContext context) => ListDetail(
+    hint: Strings.chooseSetting,
+    // Below the ListDetail, to open sections in it
+    child: Consumer(
+      builder: (context, ref, _) {
+        final testMode = company.sunatEnvironment == SunatEnvironment.beta;
+        final error = Theme.of(context).colorScheme.error;
+        final detail = ListDetail.of(context);
+        // Beside the list on wide windows, else at its own address
+        ListTile section(
+          IconData icon,
+          String title,
+          String route,
+          Widget page, {
+          String? subtitle,
+        }) => ListTile(
+          leading: Icon(icon),
+          title: Text(title),
+          subtitle: subtitle == null ? null : Text(subtitle),
+          selected: detail.selected == route,
+          onTap: () => detail.twoPanes
+              ? detail.open(context, route, page)
+              : context.push(route),
+        );
+
+        return Scaffold(
+          appBar: AppBar(title: Text(company.razonSocial)),
+          body: ListDetailPanes(
+            list: ListView(
+              children: [
+                section(
+                  Icons.business,
+                  Strings.companyData,
+                  Routes.editCompany,
+                  CompanyFormPage(company: company),
+                  subtitle: company.ruc,
+                ),
+                section(
+                  Icons.verified_user,
+                  Strings.certificate,
+                  Routes.certificate,
+                  CertificatePage(company),
+                ),
+                section(
+                  Icons.key,
+                  Strings.credentials,
+                  Routes.credentials,
+                  CredentialsPage(company),
+                ),
+                section(
+                  Icons.email,
+                  Strings.emailSettings,
+                  Routes.emailSettings,
+                  EmailSettingsPage(company),
+                ),
+                section(
+                  Icons.numbers,
+                  Strings.series,
+                  Routes.series,
+                  SeriesPage(company),
+                ),
+                section(
+                  Icons.travel_explore,
+                  Strings.lookupSettings,
+                  Routes.lookupSettings,
+                  LookupSettingsPage(company),
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.science),
+                  title: const Text(Strings.testModeSwitch),
+                  subtitle: const Text(Strings.testModeHelp),
+                  value: testMode,
+                  onChanged: (beta) => _setTestMode(context, ref, beta),
+                ),
+                section(
+                  Icons.health_and_safety,
+                  Strings.diagnostics,
+                  Routes.diagnostics,
+                  const DiagnosticsPage(),
+                ),
+                const Divider(),
+                ListTile(
+                  leading: Icon(Icons.delete, color: error),
+                  title: Text(
+                    Strings.deleteCompany,
+                    style: TextStyle(color: error),
+                  ),
+                  onTap: () => _delete(context, ref),
+                ),
+              ],
+            ),
           ),
-          ListTile(
-            leading: const Icon(Icons.verified_user),
-            title: const Text(Strings.certificate),
-            onTap: () => context.push(Routes.certificate),
-          ),
-          ListTile(
-            leading: const Icon(Icons.key),
-            title: const Text(Strings.credentials),
-            onTap: () => context.push(Routes.credentials),
-          ),
-          ListTile(
-            leading: const Icon(Icons.email),
-            title: const Text(Strings.emailSettings),
-            onTap: () => context.push(Routes.emailSettings),
-          ),
-          ListTile(
-            leading: const Icon(Icons.numbers),
-            title: const Text(Strings.series),
-            onTap: () => context.push(Routes.series),
-          ),
-          ListTile(
-            leading: const Icon(Icons.travel_explore),
-            title: const Text(Strings.lookupSettings),
-            onTap: () => context.push(Routes.lookupSettings),
-          ),
-          SwitchListTile(
-            secondary: const Icon(Icons.science),
-            title: const Text(Strings.testModeSwitch),
-            subtitle: const Text(Strings.testModeHelp),
-            value: testMode,
-            onChanged: (beta) => _setTestMode(context, ref, beta),
-          ),
-          ListTile(
-            leading: const Icon(Icons.health_and_safety),
-            title: const Text(Strings.diagnostics),
-            onTap: () => context.push(Routes.diagnostics),
-          ),
-          const Divider(),
-          ListTile(
-            leading: Icon(Icons.delete, color: error),
-            title: Text(Strings.deleteCompany, style: TextStyle(color: error)),
-            onTap: () => _delete(context, ref),
-          ),
-        ],
-      ),
-    );
-  }
+        );
+      },
+    ),
+  );
 
   /// Leaving test mode needs the certificate and SOL credentials, and the
   /// user's confirmation: documents become real.
