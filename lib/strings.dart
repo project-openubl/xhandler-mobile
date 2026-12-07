@@ -24,10 +24,14 @@ abstract final class Strings {
 
   // Home
   static const welcomeTitle = 'Bienvenido';
-  static const welcomeText =
-      'Crea, firma y envía tus comprobantes electrónicos a SUNAT. Empieza '
-      'registrando tu empresa.';
-  static const createCompany = 'Crear empresa';
+  static const welcomeText = '¿Qué quieres hacer?';
+  static const keepPurchases = 'Guardar mis compras';
+  static const keepPurchasesHelp =
+      'Muestra un código QR con tus datos para que el vendedor emita tu '
+      'comprobante más rápido.';
+  static const issueDocuments = 'Emitir comprobantes';
+  static const issueDocumentsHelp =
+      'Crea, firma y envía los comprobantes electrónicos de tu empresa a SUNAT.';
   static const addCompany = 'Agregar empresa';
   static const testMode =
       'MODO PRUEBA: los comprobantes se envían a SUNAT beta';
@@ -538,4 +542,36 @@ abstract final class Strings {
       'Errores que la app no pudo mostrar, para enviarlos a soporte. No '
       'incluye contraseñas ni certificados.';
   static const noErrorLog = 'No hay errores registrados';
+
+  // Customer side: "Mis datos" and the customer QR (docs/customer-qr.md)
+  static const myData = 'Mis datos';
+  static const myDataHelp =
+      'Muestra el código QR al vendedor para que llene tus datos en el '
+      'comprobante. Si incluye tu correo, te lo envía.';
+  static const newProfile = 'Nuevos datos';
+  static const profile = 'Datos';
+  static const noProfiles = 'Aún no tienes datos';
+  static const showQr = 'Mostrar QR';
+  static const myQr = 'Mi código QR';
+  static const qrHelp = 'Muestra este código al vendedor.';
+  static const qrEmailHelp =
+      'Opcional: el vendedor te envía el comprobante a este correo.';
+  static const deleteProfileConfirm = '¿Eliminar estos datos?';
+  static const profileExists = 'Ya tienes datos con ese documento';
+  static const scanCustomerQr = 'Escanear QR del cliente';
+  static const scanCustomerQrHelp = 'Apunta la cámara al QR del cliente.';
+  static const notCustomerQr = 'Ese código no es el QR de un cliente';
+  static const facturaNeedsRuc =
+      'Para una factura, el cliente debe mostrar un QR con su RUC';
+  static const cameraUnavailable = 'No se puede usar la cámara';
+  static String emailedToCustomer(String to) => 'Enviado al cliente: $to';
+  static const notEmailedNoAccount =
+      'No se envió al cliente: configura el correo de la empresa.';
+  static const notEmailedFailed =
+      'No se pudo enviar al cliente; envíalo desde el comprobante.';
+  static String notEmailed(String reason) => 'No se envió al cliente: $reason';
+  static const notEmailedInvalid =
+      'No se envió al cliente: SUNAT no aceptó el comprobante.';
+  static String emailStillSending(String to) =>
+      'Enviando al cliente ($to); revisa los envíos del comprobante.';
 }

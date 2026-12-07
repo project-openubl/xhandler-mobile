@@ -137,6 +137,7 @@ class DraftCustomer {
     this.departamento,
     this.ubigeo,
     this.email,
+    this.scanned = false,
   });
 
   factory DraftCustomer.fromCustomer(Customer customer) => DraftCustomer(
@@ -178,6 +179,11 @@ class DraftCustomer {
   final String? ubigeo;
   final String? email;
 
+  /// Taken from the customer's QR (docs/DESIGN.md §15.1): never saved in
+  /// the customer list, and the invoice is emailed to [email], if any, once
+  /// issued. Not part of the document.
+  final bool scanned;
+
   /// "Clientes varios": customer type "0" with number "-"
   bool get isAnonymous =>
       tipoDocumentoIdentidad == '0' && numeroDocumentoIdentidad == '-';
@@ -195,7 +201,9 @@ class DraftCustomer {
       'numero_documento_identidad': numeroDocumentoIdentidad,
       'nombre': nombre,
       if (address.isNotEmpty) 'direccion': address,
-      if (email != null) 'contacto': {'email': email},
+      // A scanned email is only where to send this invoice: it isn't
+      // written into the document or its XML (docs/customer-qr.md, Privacy)
+      if (email != null && !scanned) 'contacto': {'email': email},
     };
   }
 }

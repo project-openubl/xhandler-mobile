@@ -235,7 +235,7 @@ void main() {
     await screenshot(tester, 'welcome');
 
     // Company in test mode: SUNAT's demo certificate, MODDATOS user
-    await tapText(tester, Strings.createCompany);
+    await tapText(tester, Strings.issueDocuments);
     await screenshot(tester, 'company-form');
     await enter(tester, Strings.ruc, _ruc);
     await enter(tester, Strings.razonSocial, _razonSocial);

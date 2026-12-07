@@ -129,6 +129,8 @@ class _PerceptionRetentionFormPageState
       context,
       company: widget.company,
       forFactura: true,
+      // A retención's party is the supplier, who doesn't show a customer QR
+      allowScan: _isPercepcion,
     );
     if (customer != null) {
       setState(() {

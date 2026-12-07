@@ -9005,6 +9005,546 @@ class DeliveriesCompanion extends UpdateCompanion<Delivery> {
   }
 }
 
+class $BuyerProfilesTable extends BuyerProfiles
+    with TableInfo<$BuyerProfilesTable, BuyerProfile> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BuyerProfilesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: newId,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: nowUtc,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: nowUtc,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tipoDocumentoIdentidadMeta =
+      const VerificationMeta('tipoDocumentoIdentidad');
+  @override
+  late final GeneratedColumn<String> tipoDocumentoIdentidad =
+      GeneratedColumn<String>(
+        'tipo_documento_identidad',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _numeroDocumentoIdentidadMeta =
+      const VerificationMeta('numeroDocumentoIdentidad');
+  @override
+  late final GeneratedColumn<String> numeroDocumentoIdentidad =
+      GeneratedColumn<String>(
+        'numero_documento_identidad',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _nombreMeta = const VerificationMeta('nombre');
+  @override
+  late final GeneratedColumn<String> nombre = GeneratedColumn<String>(
+    'nombre',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _emailMeta = const VerificationMeta('email');
+  @override
+  late final GeneratedColumn<String> email = GeneratedColumn<String>(
+    'email',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    tipoDocumentoIdentidad,
+    numeroDocumentoIdentidad,
+    nombre,
+    email,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'buyer_profiles';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BuyerProfile> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('tipo_documento_identidad')) {
+      context.handle(
+        _tipoDocumentoIdentidadMeta,
+        tipoDocumentoIdentidad.isAcceptableOrUnknown(
+          data['tipo_documento_identidad']!,
+          _tipoDocumentoIdentidadMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_tipoDocumentoIdentidadMeta);
+    }
+    if (data.containsKey('numero_documento_identidad')) {
+      context.handle(
+        _numeroDocumentoIdentidadMeta,
+        numeroDocumentoIdentidad.isAcceptableOrUnknown(
+          data['numero_documento_identidad']!,
+          _numeroDocumentoIdentidadMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_numeroDocumentoIdentidadMeta);
+    }
+    if (data.containsKey('nombre')) {
+      context.handle(
+        _nombreMeta,
+        nombre.isAcceptableOrUnknown(data['nombre']!, _nombreMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nombreMeta);
+    }
+    if (data.containsKey('email')) {
+      context.handle(
+        _emailMeta,
+        email.isAcceptableOrUnknown(data['email']!, _emailMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BuyerProfile map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BuyerProfile(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      tipoDocumentoIdentidad: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tipo_documento_identidad'],
+      )!,
+      numeroDocumentoIdentidad: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}numero_documento_identidad'],
+      )!,
+      nombre: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nombre'],
+      )!,
+      email: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}email'],
+      ),
+    );
+  }
+
+  @override
+  $BuyerProfilesTable createAlias(String alias) {
+    return $BuyerProfilesTable(attachedDatabase, alias);
+  }
+}
+
+class BuyerProfile extends DataClass implements Insertable<BuyerProfile> {
+  final String id;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+
+  /// Catalog 6, e.g. "1" DNI, "6" RUC
+  final String tipoDocumentoIdentidad;
+  final String numeroDocumentoIdentidad;
+
+  /// Full name, or razón social for a RUC
+  final String nombre;
+
+  /// Where sellers send the invoice; without one they send nothing
+  final String? email;
+  const BuyerProfile({
+    required this.id,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.tipoDocumentoIdentidad,
+    required this.numeroDocumentoIdentidad,
+    required this.nombre,
+    this.email,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['tipo_documento_identidad'] = Variable<String>(tipoDocumentoIdentidad);
+    map['numero_documento_identidad'] = Variable<String>(
+      numeroDocumentoIdentidad,
+    );
+    map['nombre'] = Variable<String>(nombre);
+    if (!nullToAbsent || email != null) {
+      map['email'] = Variable<String>(email);
+    }
+    return map;
+  }
+
+  BuyerProfilesCompanion toCompanion(bool nullToAbsent) {
+    return BuyerProfilesCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      tipoDocumentoIdentidad: Value(tipoDocumentoIdentidad),
+      numeroDocumentoIdentidad: Value(numeroDocumentoIdentidad),
+      nombre: Value(nombre),
+      email: email == null && nullToAbsent
+          ? const Value.absent()
+          : Value(email),
+    );
+  }
+
+  factory BuyerProfile.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BuyerProfile(
+      id: serializer.fromJson<String>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      tipoDocumentoIdentidad: serializer.fromJson<String>(
+        json['tipoDocumentoIdentidad'],
+      ),
+      numeroDocumentoIdentidad: serializer.fromJson<String>(
+        json['numeroDocumentoIdentidad'],
+      ),
+      nombre: serializer.fromJson<String>(json['nombre']),
+      email: serializer.fromJson<String?>(json['email']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'tipoDocumentoIdentidad': serializer.toJson<String>(
+        tipoDocumentoIdentidad,
+      ),
+      'numeroDocumentoIdentidad': serializer.toJson<String>(
+        numeroDocumentoIdentidad,
+      ),
+      'nombre': serializer.toJson<String>(nombre),
+      'email': serializer.toJson<String?>(email),
+    };
+  }
+
+  BuyerProfile copyWith({
+    String? id,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? tipoDocumentoIdentidad,
+    String? numeroDocumentoIdentidad,
+    String? nombre,
+    Value<String?> email = const Value.absent(),
+  }) => BuyerProfile(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    tipoDocumentoIdentidad:
+        tipoDocumentoIdentidad ?? this.tipoDocumentoIdentidad,
+    numeroDocumentoIdentidad:
+        numeroDocumentoIdentidad ?? this.numeroDocumentoIdentidad,
+    nombre: nombre ?? this.nombre,
+    email: email.present ? email.value : this.email,
+  );
+  BuyerProfile copyWithCompanion(BuyerProfilesCompanion data) {
+    return BuyerProfile(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      tipoDocumentoIdentidad: data.tipoDocumentoIdentidad.present
+          ? data.tipoDocumentoIdentidad.value
+          : this.tipoDocumentoIdentidad,
+      numeroDocumentoIdentidad: data.numeroDocumentoIdentidad.present
+          ? data.numeroDocumentoIdentidad.value
+          : this.numeroDocumentoIdentidad,
+      nombre: data.nombre.present ? data.nombre.value : this.nombre,
+      email: data.email.present ? data.email.value : this.email,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BuyerProfile(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('tipoDocumentoIdentidad: $tipoDocumentoIdentidad, ')
+          ..write('numeroDocumentoIdentidad: $numeroDocumentoIdentidad, ')
+          ..write('nombre: $nombre, ')
+          ..write('email: $email')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    tipoDocumentoIdentidad,
+    numeroDocumentoIdentidad,
+    nombre,
+    email,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BuyerProfile &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.tipoDocumentoIdentidad == this.tipoDocumentoIdentidad &&
+          other.numeroDocumentoIdentidad == this.numeroDocumentoIdentidad &&
+          other.nombre == this.nombre &&
+          other.email == this.email);
+}
+
+class BuyerProfilesCompanion extends UpdateCompanion<BuyerProfile> {
+  final Value<String> id;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> tipoDocumentoIdentidad;
+  final Value<String> numeroDocumentoIdentidad;
+  final Value<String> nombre;
+  final Value<String?> email;
+  final Value<int> rowid;
+  const BuyerProfilesCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.tipoDocumentoIdentidad = const Value.absent(),
+    this.numeroDocumentoIdentidad = const Value.absent(),
+    this.nombre = const Value.absent(),
+    this.email = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BuyerProfilesCompanion.insert({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    required String tipoDocumentoIdentidad,
+    required String numeroDocumentoIdentidad,
+    required String nombre,
+    this.email = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : tipoDocumentoIdentidad = Value(tipoDocumentoIdentidad),
+       numeroDocumentoIdentidad = Value(numeroDocumentoIdentidad),
+       nombre = Value(nombre);
+  static Insertable<BuyerProfile> custom({
+    Expression<String>? id,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? tipoDocumentoIdentidad,
+    Expression<String>? numeroDocumentoIdentidad,
+    Expression<String>? nombre,
+    Expression<String>? email,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (tipoDocumentoIdentidad != null)
+        'tipo_documento_identidad': tipoDocumentoIdentidad,
+      if (numeroDocumentoIdentidad != null)
+        'numero_documento_identidad': numeroDocumentoIdentidad,
+      if (nombre != null) 'nombre': nombre,
+      if (email != null) 'email': email,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BuyerProfilesCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? tipoDocumentoIdentidad,
+    Value<String>? numeroDocumentoIdentidad,
+    Value<String>? nombre,
+    Value<String?>? email,
+    Value<int>? rowid,
+  }) {
+    return BuyerProfilesCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      tipoDocumentoIdentidad:
+          tipoDocumentoIdentidad ?? this.tipoDocumentoIdentidad,
+      numeroDocumentoIdentidad:
+          numeroDocumentoIdentidad ?? this.numeroDocumentoIdentidad,
+      nombre: nombre ?? this.nombre,
+      email: email ?? this.email,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (tipoDocumentoIdentidad.present) {
+      map['tipo_documento_identidad'] = Variable<String>(
+        tipoDocumentoIdentidad.value,
+      );
+    }
+    if (numeroDocumentoIdentidad.present) {
+      map['numero_documento_identidad'] = Variable<String>(
+        numeroDocumentoIdentidad.value,
+      );
+    }
+    if (nombre.present) {
+      map['nombre'] = Variable<String>(nombre.value);
+    }
+    if (email.present) {
+      map['email'] = Variable<String>(email.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BuyerProfilesCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('tipoDocumentoIdentidad: $tipoDocumentoIdentidad, ')
+          ..write('numeroDocumentoIdentidad: $numeroDocumentoIdentidad, ')
+          ..write('nombre: $nombre, ')
+          ..write('email: $email, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -9020,6 +9560,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $DriversTable drivers = $DriversTable(this);
   late final $AddressesTable addresses = $AddressesTable(this);
   late final $DeliveriesTable deliveries = $DeliveriesTable(this);
+  late final $BuyerProfilesTable buyerProfiles = $BuyerProfilesTable(this);
   late final Index companiesRuc = Index(
     'companies_ruc',
     'CREATE UNIQUE INDEX companies_ruc ON companies (ruc) WHERE deleted_at IS NULL',
@@ -9061,6 +9602,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     drivers,
     addresses,
     deliveries,
+    buyerProfiles,
     companiesRuc,
     customersDocument,
     documentsNumber,
@@ -15505,6 +16047,276 @@ typedef $$DeliveriesTableProcessedTableManager =
       Delivery,
       PrefetchHooks Function({bool documentId})
     >;
+typedef $$BuyerProfilesTableCreateCompanionBuilder =
+    BuyerProfilesCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      required String tipoDocumentoIdentidad,
+      required String numeroDocumentoIdentidad,
+      required String nombre,
+      Value<String?> email,
+      Value<int> rowid,
+    });
+typedef $$BuyerProfilesTableUpdateCompanionBuilder =
+    BuyerProfilesCompanion Function({
+      Value<String> id,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> tipoDocumentoIdentidad,
+      Value<String> numeroDocumentoIdentidad,
+      Value<String> nombre,
+      Value<String?> email,
+      Value<int> rowid,
+    });
+
+class $$BuyerProfilesTableFilterComposer
+    extends Composer<_$AppDatabase, $BuyerProfilesTable> {
+  $$BuyerProfilesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tipoDocumentoIdentidad => $composableBuilder(
+    column: $table.tipoDocumentoIdentidad,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get numeroDocumentoIdentidad => $composableBuilder(
+    column: $table.numeroDocumentoIdentidad,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nombre => $composableBuilder(
+    column: $table.nombre,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BuyerProfilesTableOrderingComposer
+    extends Composer<_$AppDatabase, $BuyerProfilesTable> {
+  $$BuyerProfilesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tipoDocumentoIdentidad => $composableBuilder(
+    column: $table.tipoDocumentoIdentidad,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get numeroDocumentoIdentidad => $composableBuilder(
+    column: $table.numeroDocumentoIdentidad,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nombre => $composableBuilder(
+    column: $table.nombre,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BuyerProfilesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BuyerProfilesTable> {
+  $$BuyerProfilesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get tipoDocumentoIdentidad => $composableBuilder(
+    column: $table.tipoDocumentoIdentidad,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get numeroDocumentoIdentidad => $composableBuilder(
+    column: $table.numeroDocumentoIdentidad,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nombre =>
+      $composableBuilder(column: $table.nombre, builder: (column) => column);
+
+  GeneratedColumn<String> get email =>
+      $composableBuilder(column: $table.email, builder: (column) => column);
+}
+
+class $$BuyerProfilesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BuyerProfilesTable,
+          BuyerProfile,
+          $$BuyerProfilesTableFilterComposer,
+          $$BuyerProfilesTableOrderingComposer,
+          $$BuyerProfilesTableAnnotationComposer,
+          $$BuyerProfilesTableCreateCompanionBuilder,
+          $$BuyerProfilesTableUpdateCompanionBuilder,
+          (
+            BuyerProfile,
+            BaseReferences<_$AppDatabase, $BuyerProfilesTable, BuyerProfile>,
+          ),
+          BuyerProfile,
+          PrefetchHooks Function()
+        > {
+  $$BuyerProfilesTableTableManager(_$AppDatabase db, $BuyerProfilesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BuyerProfilesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BuyerProfilesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BuyerProfilesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> tipoDocumentoIdentidad = const Value.absent(),
+                Value<String> numeroDocumentoIdentidad = const Value.absent(),
+                Value<String> nombre = const Value.absent(),
+                Value<String?> email = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BuyerProfilesCompanion(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                tipoDocumentoIdentidad: tipoDocumentoIdentidad,
+                numeroDocumentoIdentidad: numeroDocumentoIdentidad,
+                nombre: nombre,
+                email: email,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required String tipoDocumentoIdentidad,
+                required String numeroDocumentoIdentidad,
+                required String nombre,
+                Value<String?> email = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BuyerProfilesCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                tipoDocumentoIdentidad: tipoDocumentoIdentidad,
+                numeroDocumentoIdentidad: numeroDocumentoIdentidad,
+                nombre: nombre,
+                email: email,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BuyerProfilesTable, BuyerProfile>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $BuyerProfilesTable,
+                    BuyerProfile
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BuyerProfilesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BuyerProfilesTable,
+      BuyerProfile,
+      $$BuyerProfilesTableFilterComposer,
+      $$BuyerProfilesTableOrderingComposer,
+      $$BuyerProfilesTableAnnotationComposer,
+      $$BuyerProfilesTableCreateCompanionBuilder,
+      $$BuyerProfilesTableUpdateCompanionBuilder,
+      (
+        BuyerProfile,
+        BaseReferences<_$AppDatabase, $BuyerProfilesTable, BuyerProfile>,
+      ),
+      BuyerProfile,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -15533,4 +16345,6 @@ class $AppDatabaseManager {
       $$AddressesTableTableManager(_db, _db.addresses);
   $$DeliveriesTableTableManager get deliveries =>
       $$DeliveriesTableTableManager(_db, _db.deliveries);
+  $$BuyerProfilesTableTableManager get buyerProfiles =>
+      $$BuyerProfilesTableTableManager(_db, _db.buyerProfiles);
 }

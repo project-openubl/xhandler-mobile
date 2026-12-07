@@ -10,7 +10,9 @@ import 'package:xhandler_mobile/catalogs.dart';
 import 'package:xhandler_mobile/data/database.dart';
 import 'package:xhandler_mobile/data/providers.dart';
 import 'package:xhandler_mobile/data/secure_store.dart';
+import 'package:xhandler_mobile/features/customer/customer_qr.dart';
 import 'package:xhandler_mobile/features/delivery/email_sender.dart';
+import 'package:xhandler_mobile/features/delivery/email_settings_page.dart';
 import 'package:xhandler_mobile/features/despatch/despatch_advice_form_page.dart';
 import 'package:xhandler_mobile/features/document/background_outbox.dart';
 import 'package:xhandler_mobile/features/document/document_detail_page.dart';
@@ -19,6 +21,7 @@ import 'package:xhandler_mobile/features/document/document_service.dart';
 import 'package:xhandler_mobile/features/document/document_status.dart';
 import 'package:xhandler_mobile/features/document/documents_list.dart';
 import 'package:xhandler_mobile/features/document/draft_problem.dart';
+import 'package:xhandler_mobile/features/document/emit_flow.dart';
 import 'package:xhandler_mobile/features/document/invoice_draft.dart';
 import 'package:xhandler_mobile/features/document/invoice_form_page.dart';
 import 'package:xhandler_mobile/features/document/note_form_page.dart';
@@ -27,6 +30,7 @@ import 'package:xhandler_mobile/features/document/quick_sale_page.dart';
 import 'package:xhandler_mobile/features/document/sunat_answer.dart';
 import 'package:xhandler_mobile/features/document/sunat_bridge.dart';
 import 'package:xhandler_mobile/features/home/home_page.dart';
+import 'package:xhandler_mobile/features/pdf/pdf_templates.dart';
 import 'package:xhandler_mobile/features/product/product_repository.dart';
 import 'package:xhandler_mobile/src/rust/api/error.dart';
 import 'package:xhandler_mobile/src/rust/api/sunat.dart';
@@ -51,7 +55,11 @@ const _boleta = InvoiceDraft(
 
 void main() {
   late FakeEmailSender emailSender;
-  setUp(() => emailSender = FakeEmailSender());
+  setUp(() {
+    emailSender = FakeEmailSender();
+    // Loaded in this test's own clock when a test renders a PDF
+    resetPdfTheme();
+  });
 
   DocumentService serviceFor(TestData data, FakeBridge bridge) =>
       DocumentService(
@@ -957,6 +965,224 @@ void main() {
 
     expect(emailSender.sent.single.to, 'compras@example.com');
     expect(find.text('compras@example.com'), findsWidgets);
+    await data.unmount(tester);
+  });
+
+  group('a customer who showed their QR', () {
+    /// Issues a boleta to [customer] as a form does, and waits for the
+    /// result sheet
+    Future<void> issueTo(
+      WidgetTester tester,
+      TestData data,
+      DraftCustomer customer, {
+      bool smtp = true,
+      SunatResponse response = _accepted,
+    }) async {
+      final company = (await tester.runAsync(data.createCompany))!;
+      final b001 = await serie(tester, data, 'B001');
+      if (smtp) {
+        await tester.runAsync(
+          () => data.secureStore.writeCompanySecrets(company.id, {
+            CompanySecret.smtpHost: 'smtp.gmail.com',
+            CompanySecret.smtpPort: '465',
+            CompanySecret.smtpUsername: 'ventas@empresa.pe',
+            CompanySecret.smtpPassword: 'app password',
+          }),
+        );
+      }
+      final bridge = FakeBridge()..responses.add(response);
+      await pumpPage(
+        tester,
+        data,
+        serviceFor(data, bridge),
+        bridge,
+        Consumer(
+          builder: (context, ref, _) => Scaffold(
+            body: TextButton(
+              onPressed: () => issueAndShowResult(
+                context,
+                ref,
+                company: company,
+                serie: b001,
+                draft: InvoiceDraft(
+                  tipoComprobante: '03',
+                  moneda: 'PEN',
+                  customer: customer,
+                  lines: const [
+                    DraftLine(descripcion: 'x', cantidad: '1', precio: '10'),
+                  ],
+                ),
+              ),
+              child: const Text('Emitir'),
+            ),
+          ),
+        ),
+      );
+      await pumpUntil(tester, () => shows('Emitir'));
+      await tester.tap(find.text('Emitir'));
+      await pumpUntil(tester, () => shows(Strings.viewDocument), 'sheet');
+    }
+
+    Future<List<Delivery>> deliveries(
+      WidgetTester tester,
+      TestData data,
+    ) async => (await tester.runAsync(
+      () => data.database.select(data.database.deliveries).get(),
+    ))!;
+
+    testWidgets('gets the document at the email in their QR', (tester) async {
+      final data = TestData();
+      await issueTo(
+        tester,
+        data,
+        CustomerQr.decode('XHC1|1|12345678|JUAN PÉREZ|juan@correo.pe')!
+            .toDraftCustomer(),
+      );
+
+      expect(emailSender.sent.single.to, 'juan@correo.pe');
+      expect(find.text(Strings.emailedToCustomer('juan@correo.pe')), findsOne);
+      // Logged as any other email, and never saved as a customer
+      final delivery = (await deliveries(tester, data)).single;
+      expect(delivery.channel, DeliveryChannel.email);
+      expect(delivery.recipient, 'juan@correo.pe');
+      expect(
+        (await tester.runAsync(
+          () => data.database.select(data.database.customers).get(),
+        ))!,
+        isEmpty,
+      );
+      // The email is only where to send it, not part of the document
+      final document = (await tester.runAsync(
+        () => data.database.select(data.database.documents).getSingle(),
+      ))!;
+      expect(document.inputJson, isNot(contains('juan@correo.pe')));
+      await data.unmount(tester);
+    });
+
+    testWidgets('isn\'t emailed a document SUNAT rejected', (tester) async {
+      final data = TestData();
+      await issueTo(
+        tester,
+        data,
+        CustomerQr.decode('XHC1|1|12345678|JUAN PÉREZ|juan@correo.pe')!
+            .toDraftCustomer(),
+        response: const SunatResponse(
+          status: SunatStatus.rejected,
+          code: '2375',
+          notes: [],
+        ),
+      );
+
+      expect(emailSender.sent, isEmpty);
+      expect(await deliveries(tester, data), isEmpty);
+      expect(find.text(Strings.notEmailedInvalid), findsOne);
+      await data.unmount(tester);
+    });
+
+    testWidgets('tells the seller why the email failed', (tester) async {
+      final data = TestData();
+      emailSender.error = const EmailException(EmailError.authentication);
+      await issueTo(
+        tester,
+        data,
+        CustomerQr.decode('XHC1|1|12345678|JUAN PÉREZ|juan@correo.pe')!
+            .toDraftCustomer(),
+      );
+
+      expect(emailSender.sent, isEmpty);
+      expect(
+        find.text(
+          Strings.notEmailed(emailErrorMessage(EmailError.authentication)),
+        ),
+        findsOne,
+      );
+      await data.unmount(tester);
+    });
+
+    testWidgets('without an email in their QR, gets nothing', (tester) async {
+      final data = TestData();
+      await issueTo(
+        tester,
+        data,
+        CustomerQr.decode('XHC1|1|12345678|JUAN PÉREZ')!.toDraftCustomer(),
+      );
+
+      expect(emailSender.sent, isEmpty);
+      expect(await deliveries(tester, data), isEmpty);
+      expect(find.byIcon(Icons.email), findsNothing);
+      await data.unmount(tester);
+    });
+
+    testWidgets('tells the seller the company has no email account', (
+      tester,
+    ) async {
+      final data = TestData();
+      await issueTo(
+        tester,
+        data,
+        CustomerQr.decode('XHC1|1|12345678|JUAN PÉREZ|juan@correo.pe')!
+            .toDraftCustomer(),
+        smtp: false,
+      );
+
+      expect(emailSender.sent, isEmpty);
+      expect(find.text(Strings.notEmailedNoAccount), findsOne);
+      await data.unmount(tester);
+    });
+  });
+
+  testWidgets('a customer from the list isn\'t emailed on issuing', (
+    tester,
+  ) async {
+    final data = TestData();
+    final company = (await tester.runAsync(data.createCompany))!;
+    final b001 = await serie(tester, data, 'B001');
+    await tester.runAsync(
+      () => data.secureStore.writeCompanySecrets(company.id, {
+        CompanySecret.smtpHost: 'smtp.gmail.com',
+        CompanySecret.smtpPort: '465',
+        CompanySecret.smtpUsername: 'ventas@empresa.pe',
+        CompanySecret.smtpPassword: 'app password',
+      }),
+    );
+    final bridge = FakeBridge()..responses.add(_accepted);
+    await pumpPage(
+      tester,
+      data,
+      serviceFor(data, bridge),
+      bridge,
+      Consumer(
+        builder: (context, ref, _) => Scaffold(
+          body: TextButton(
+            onPressed: () => issueAndShowResult(
+              context,
+              ref,
+              company: company,
+              serie: b001,
+              draft: const InvoiceDraft(
+                tipoComprobante: '03',
+                moneda: 'PEN',
+                customer: DraftCustomer(
+                  tipoDocumentoIdentidad: '1',
+                  numeroDocumentoIdentidad: '12345678',
+                  nombre: 'JUAN PÉREZ',
+                  email: 'juan@correo.pe',
+                ),
+                lines: [
+                  DraftLine(descripcion: 'x', cantidad: '1', precio: '10'),
+                ],
+              ),
+            ),
+            child: const Text('Emitir'),
+          ),
+        ),
+      ),
+    );
+    await pumpUntil(tester, () => shows('Emitir'));
+    await tester.tap(find.text('Emitir'));
+    await pumpUntil(tester, () => shows(Strings.viewDocument), 'sheet');
+
+    expect(emailSender.sent, isEmpty);
     await data.unmount(tester);
   });
 

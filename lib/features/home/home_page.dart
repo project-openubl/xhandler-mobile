@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +19,9 @@ import '../company/certificate_status.dart';
 import '../company/company_repository.dart';
 import '../document/document_detail_page.dart';
 import '../document/documents_list.dart';
+import '../purchases/buyer_profile_form_page.dart';
+import '../purchases/buyer_profile_repository.dart';
+import '../purchases/my_data_page.dart';
 import 'app_shell.dart';
 import 'company_menu.dart';
 import 'new_document.dart';
@@ -37,7 +42,9 @@ class HomePage extends ConsumerWidget {
         hint: Strings.selectDocument,
         child: _CompanyHome(company),
       ),
-      AsyncData() => const ReadableWidth(child: _WelcomePage()),
+      // Before any company: the user's data as a customer, once there is
+      // some, or the welcome page that offers both sides of a sale
+      AsyncData() => const ReadableWidth(child: _CustomerHome()),
       AsyncError() => Scaffold(
         body: ErrorRetry(onRetry: () => ref.invalidate(activeCompanyProvider)),
       ),
@@ -46,40 +53,106 @@ class HomePage extends ConsumerWidget {
   }
 }
 
+/// "Mis datos" once the user has some, or else the welcome page
+class _CustomerHome extends ConsumerWidget {
+  const _CustomerHome();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return switch (ref.watch(buyerProfilesProvider)) {
+      AsyncData(value: []) => const _WelcomePage(),
+      AsyncData() => const MyDataPage(home: true),
+      AsyncError() => Scaffold(
+        body: ErrorRetry(onRetry: () => ref.invalidate(buyerProfilesProvider)),
+      ),
+      _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
+    };
+  }
+}
+
+/// The first launch: keep one's purchases (the customer's side), issue
+/// documents (the seller's) or restore a backup
 class _WelcomePage extends StatelessWidget {
   const _WelcomePage();
+
+  void _keepPurchases(BuildContext context) => unawaited(
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const BuyerProfileFormPage()),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                Strings.welcomeTitle,
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-              const SizedBox(height: 16),
-              const Text(Strings.welcomeText),
-              const SizedBox(height: 32),
-              FilledButton(
-                onPressed: () => context.push(Routes.newCompany),
-                child: const Text(Strings.createCompany),
-              ),
-              const SizedBox(height: 12),
-              Consumer(
-                builder: (context, ref, _) => OutlinedButton(
-                  onPressed: () => restoreBackup(context, ref),
-                  child: const Text(Strings.restoreBackup),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  Strings.welcomeTitle,
+                  style: Theme.of(context).textTheme.headlineMedium,
                 ),
-              ),
-            ],
+                const SizedBox(height: 16),
+                const Text(Strings.welcomeText),
+                const SizedBox(height: 24),
+                _Choice(
+                  icon: Icons.qr_code_2,
+                  title: Strings.keepPurchases,
+                  help: Strings.keepPurchasesHelp,
+                  onTap: () => _keepPurchases(context),
+                ),
+                const SizedBox(height: 12),
+                _Choice(
+                  icon: Icons.business,
+                  title: Strings.issueDocuments,
+                  help: Strings.issueDocumentsHelp,
+                  onTap: () => context.push(Routes.newCompany),
+                ),
+                const SizedBox(height: 24),
+                Consumer(
+                  builder: (context, ref, _) => OutlinedButton(
+                    onPressed: () => restoreBackup(context, ref),
+                    child: const Text(Strings.restoreBackup),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// One of the welcome page's options
+class _Choice extends StatelessWidget {
+  const _Choice({
+    required this.icon,
+    required this.title,
+    required this.help,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String help;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card.outlined(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: Icon(icon),
+        title: Text(title),
+        subtitle: Text(help),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
       ),
     );
   }

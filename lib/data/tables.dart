@@ -334,6 +334,20 @@ class Deliveries extends Table with SyncColumns {
   TextColumn get deviceId => text()();
 }
 
+/// The user's own data as a customer ("Mis datos"), shown to sellers as a
+/// QR (docs/customer-qr.md). Not a company's: no `company_id`.
+class BuyerProfiles extends Table with SyncColumns {
+  /// Catalog 6, e.g. "1" DNI, "6" RUC
+  TextColumn get tipoDocumentoIdentidad => text()();
+  TextColumn get numeroDocumentoIdentidad => text()();
+
+  /// Full name, or razón social for a RUC
+  TextColumn get nombre => text()();
+
+  /// Where sellers send the invoice; without one they send nothing
+  TextColumn get email => text().nullable()();
+}
+
 /// Settings of this device (not synced)
 class DeviceSettings extends Table {
   TextColumn get key => text()();
