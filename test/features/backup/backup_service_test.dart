@@ -165,6 +165,15 @@ void main() {
       await store.writeCompanySecrets(second.id, {
         CompanySecret.solPassword: 'clave de la segunda',
       });
+      await database
+          .into(database.buyerProfiles)
+          .insert(
+            BuyerProfilesCompanion.insert(
+              tipoDocumentoIdentidad: '1',
+              numeroDocumentoIdentidad: '12345678',
+              nombre: 'Juan Pérez',
+            ),
+          );
     });
 
     Future<AppDatabase> openFile(File file) async => AppDatabase(
@@ -193,6 +202,8 @@ void main() {
       );
       expect(await exported.select(exported.customers).get(), hasLength(1));
       expect(await exported.select(exported.deviceSettings).get(), isEmpty);
+      // The user's own data as a customer stays on this phone
+      expect(await exported.select(exported.buyerProfiles).get(), isEmpty);
     });
 
     test('importing adds the companies this phone lacks, with their data '
@@ -218,6 +229,8 @@ void main() {
       );
       final customers = await other.select(other.customers).get();
       expect(customers.single.companyId, second.id);
+      // Another person's data as a customer isn't this phone's
+      expect(await other.select(other.buyerProfiles).get(), isEmpty);
       expect(
         (await store.readCompanySecrets(second.id)).solPassword,
         'clave de la segunda',

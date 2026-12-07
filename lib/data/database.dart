@@ -26,6 +26,7 @@ part 'database.g.dart';
     Drivers,
     Addresses,
     Deliveries,
+    BuyerProfiles,
   ],
 )
 class AppDatabase extends _$AppDatabase {

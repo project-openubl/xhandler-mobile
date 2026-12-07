@@ -62,6 +62,8 @@ class CompanyMenu extends ConsumerWidget {
       (Icons.numbers, Strings.series, Routes.series),
       (Icons.settings, Strings.companySettings, Routes.companySettings),
       (Icons.bar_chart, Strings.reports, Routes.reports),
+      // The user's own data as a customer, not the company's
+      (Icons.qr_code_2, Strings.myData, Routes.myData),
       (Icons.backup, Strings.backupTitle, Routes.backup),
       // Linux has no system unlock dialog for the app lock
       if (DeviceAuth.supported) (Icons.lock, Strings.security, Routes.security),

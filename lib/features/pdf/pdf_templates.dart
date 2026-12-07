@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -29,6 +30,11 @@ Future<pw.ThemeData> loadPdfTheme() => _theme ??= () async {
 }();
 
 Future<pw.ThemeData>? _theme;
+
+/// Forgets the loaded theme. A widget test's clock is its own: one awaiting
+/// a theme another test loaded would never get it.
+@visibleForTesting
+void resetPdfTheme() => _theme = null;
 
 /// The totals rows, and the total when the document has one
 List<(String, String)> _totalRows(DocumentView view) => [

@@ -327,6 +327,7 @@ class BackupService {
   static Set<String> get knownTables => {
     'companies',
     'device_settings',
+    _personalTable,
     ..._companyTables,
     ..._documentTables,
   };
@@ -350,8 +351,9 @@ Future<void> _rekeyApart(
     Isolate.run(() => _rekey(path, from, to, newDevice: newDevice, keep: keep));
 
 /// Tables with a `company_id`, after `companies`. Every table must be here,
-/// in [_documentTables], or be `companies`/`device_settings` (a test checks):
-/// one left out would be exported for every company
+/// in [_documentTables], or be `companies`, `device_settings` or
+/// [_personalTable] (a test checks): one left out would be exported for every
+/// company
 const _companyTables = [
   'series',
   'customers',
@@ -364,6 +366,10 @@ const _companyTables = [
 
 /// Tables of a document's files and history, after `documents`
 const _documentTables = ['document_files', 'document_events', 'deliveries'];
+
+/// The user's own data as a customer: in full backups, never in a company's
+/// export, nor imported with one
+const _personalTable = 'buyer_profiles';
 
 /// Re-encrypts the database at [path] from [from] to [to]. Runs in an
 /// isolate: it rewrites the whole file. A [newDevice] gets its own id
@@ -397,8 +403,10 @@ void _rekey(
       }
       database
         ..execute('DELETE FROM companies WHERE id != ?', [keep])
-        // This phone's settings mean nothing elsewhere
+        // This phone's settings mean nothing elsewhere, nor the user's own
+        // data as a customer to whoever gets the company
         ..execute('DELETE FROM device_settings')
+        ..execute('DELETE FROM $_personalTable')
         ..execute('VACUUM');
     }
     database.execute("PRAGMA rekey = '$to'");

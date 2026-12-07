@@ -276,6 +276,8 @@ class _DespatchAdviceFormPageState
                         company: widget.company,
                         forFactura: false,
                         allowAnonymous: false,
+                        // A customer's QR is for their invoices
+                        allowScan: false,
                       );
                       if (picked != null) setState(() => _customer = picked);
                     },
@@ -421,6 +423,7 @@ class _DespatchAdviceFormPageState
                     context,
                     company: widget.company,
                     forFactura: true,
+                    allowScan: false,
                   );
                   if (carrier != null) setState(() => _transportista = carrier);
                 },

@@ -12,6 +12,8 @@
 	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Para escanear el código QR de tus clientes.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Para desbloquear XHandler con Face ID.</string>
 	<key>CFBundleDevelopmentRegion</key>

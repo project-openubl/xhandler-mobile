@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:barcode_widget/barcode_widget.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +13,7 @@ import 'package:xhandler_mobile/features/backup/backup_service.dart';
 import 'package:xhandler_mobile/features/document/document_detail_page.dart';
 import 'package:xhandler_mobile/features/document/invoice_form_page.dart';
 import 'package:xhandler_mobile/features/home/home_page.dart';
+import 'package:xhandler_mobile/features/purchases/buyer_profile_form_page.dart';
 import 'package:xhandler_mobile/features/reports/reports_page.dart';
 import 'package:xhandler_mobile/router.dart';
 import 'package:xhandler_mobile/strings.dart';
@@ -24,8 +28,106 @@ void main() {
       await data.pump(tester, const HomePage(), settle: false);
       await data.waitFor(tester, find.text(Strings.welcomeTitle));
 
-      expect(find.text(Strings.createCompany), findsOneWidget);
+      // Either side of a sale, or a backup
+      expect(find.text(Strings.keepPurchases), findsOneWidget);
+      expect(find.text(Strings.issueDocuments), findsOneWidget);
       expect(find.text(Strings.restoreBackup), findsOneWidget);
+      await data.unmount(tester);
+    });
+
+    testWidgets('a new customer saves their data and gets Mis datos as home', (
+      tester,
+    ) async {
+      final data = TestData();
+      await data.pump(tester, const HomePage(), settle: false);
+      await data.waitFor(tester, find.text(Strings.keepPurchases));
+      await tester.tap(find.text(Strings.keepPurchases));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, '${Strings.numeroDocumento} *'),
+        '12345678',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, '${Strings.nombre} *'),
+        'Juan Pérez',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, Strings.email),
+        'juan@correo.pe',
+      );
+      await data.tapAndWait(tester);
+      await data.waitFor(tester, find.text('Juan Pérez'));
+
+      expect(find.text(Strings.myData), findsOneWidget);
+      final profile = (await tester.runAsync(
+        () => data.database.select(data.database.buyerProfiles).getSingle(),
+      ))!;
+      expect(profile.tipoDocumentoIdentidad, '1');
+      expect(profile.email, 'juan@correo.pe');
+
+      // The QR carries what the invoice needs, and nothing else
+      await tester.tap(find.byTooltip(Strings.showQr));
+      await tester.pumpAndSettle();
+      expect(
+        utf8.decode(
+          tester.widget<BarcodeWidget>(find.byType(BarcodeWidget)).data,
+        ),
+        'XHC1|1|12345678|Juan Pérez|juan@correo.pe',
+      );
+      await data.unmount(tester);
+    });
+
+    testWidgets('Mis datos as home offers issuing documents too', (
+      tester,
+    ) async {
+      final data = TestData();
+      await tester.runAsync(
+        () => data.database
+            .into(data.database.buyerProfiles)
+            .insert(
+              BuyerProfilesCompanion.insert(
+                tipoDocumentoIdentidad: '1',
+                numeroDocumentoIdentidad: '12345678',
+                nombre: 'Juan Pérez',
+              ),
+            ),
+      );
+      await data.pump(tester, const HomePage(), settle: false);
+      await data.waitFor(tester, find.text('Juan Pérez'));
+
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.issueDocuments), findsOneWidget);
+      expect(find.text(Strings.backupTitle), findsOneWidget);
+      await data.unmount(tester);
+    });
+
+    testWidgets("a customer's email must be one", (tester) async {
+      final data = TestData();
+      await data.pump(tester, const BuyerProfileFormPage());
+      await tester.enterText(
+        find.widgetWithText(TextFormField, '${Strings.numeroDocumento} *'),
+        '12345678',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, '${Strings.nombre} *'),
+        'Juan Pérez',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, Strings.email),
+        'juan',
+      );
+      await tester.tap(find.text(Strings.save));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.invalidEmail), findsOneWidget);
+      expect(
+        (await tester.runAsync(
+          () => data.database.select(data.database.buyerProfiles).get(),
+        ))!,
+        isEmpty,
+      );
       await data.unmount(tester);
     });
 

@@ -12,6 +12,7 @@ import '../../strings.dart';
 import '../../widgets/form_widgets.dart';
 import '../customer/customer_form_page.dart';
 import '../customer/customers_page.dart';
+import '../customer/scan_customer_page.dart';
 import '../product/products_page.dart';
 import '../series/series_repository.dart';
 import 'document_status.dart';
@@ -97,12 +98,14 @@ class _PickerSheetState extends State<_PickerSheet> {
 }
 
 /// Picks a customer: one of the company's (only RUC ones for facturas), a
-/// new one, or "Clientes varios" for boletas ([allowAnonymous])
+/// new one, "Clientes varios" for boletas ([allowAnonymous]), or the one
+/// whose QR is scanned ([allowScan], where the device has a camera for it)
 Future<DraftCustomer?> pickCustomer(
   BuildContext context, {
   required Company company,
   required bool forFactura,
   bool? allowAnonymous,
+  bool allowScan = true,
 }) => showModalBottomSheet<DraftCustomer>(
   context: context,
   isScrollControlled: true,
@@ -116,6 +119,22 @@ Future<DraftCustomer?> pickCustomer(
       onTap: (customer) =>
           Navigator.pop(sheetContext, DraftCustomer.fromCustomer(customer)),
       leading: [
+        if (allowScan && canScanCustomerQr)
+          ListTile(
+            leading: const Icon(Icons.qr_code_scanner),
+            title: const Text(Strings.scanCustomerQr),
+            onTap: () async {
+              final scanned = await Navigator.of(sheetContext)
+                  .push<DraftCustomer>(
+                    MaterialPageRoute(
+                      builder: (_) => ScanCustomerPage(forFactura: forFactura),
+                    ),
+                  );
+              if (scanned != null && sheetContext.mounted) {
+                Navigator.pop(sheetContext, scanned);
+              }
+            },
+          ),
         if (allowAnonymous ?? !forFactura)
           ListTile(
             leading: const Icon(Icons.groups),

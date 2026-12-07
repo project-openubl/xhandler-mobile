@@ -113,6 +113,7 @@ class _QuickSalePageState extends ConsumerState<QuickSalePage> {
       context,
       issued.status,
       doneLabel: Strings.newSale,
+      delivery: issued.delivery,
     );
     if (!mounted) return;
     _cart.clear();

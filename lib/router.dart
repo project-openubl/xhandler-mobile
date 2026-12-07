@@ -18,6 +18,7 @@ import 'features/home/app_shell.dart';
 import 'features/home/home_page.dart';
 import 'features/lock/security_page.dart';
 import 'features/product/products_page.dart';
+import 'features/purchases/my_data_page.dart';
 import 'features/reports/reports_page.dart';
 import 'features/series/series_page.dart';
 import 'widgets/readable_width.dart';
@@ -39,6 +40,7 @@ abstract final class Routes {
   static const backup = '/backup';
   static const security = '/security';
   static const appearance = '/appearance';
+  static const myData = '/my-data';
   static const documentPattern = '/documents/:id';
   static String document(String id) => '/documents/$id';
   static const reports = '/company/reports';
@@ -93,6 +95,7 @@ GoRouter buildRouter() {
               _route(Routes.backup, (_) => const BackupPage()),
               _route(Routes.security, (_) => const SecurityPage()),
               _route(Routes.appearance, (_) => const AppearancePage()),
+              _route(Routes.myData, (_) => const MyDataPage()),
               _route(
                 Routes.documentPattern,
                 (state) =>

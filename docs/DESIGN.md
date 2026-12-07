@@ -143,6 +143,8 @@ document_files    document_id, kind (signed_xml | cdr_zip), bytes, sha256
                   UNIQUE(document_id, kind)
 document_events   document_id, status, code, message, device_id      -- timeline / audit
 deliveries        document_id, channel (email | share), recipient, device_id
+buyer_profiles    tipo_documento_identidad, numero_documento_identidad, nombre, email
+                  -- the user's own data as a customer (§15.1); no company_id
 device_settings   key, value  -- this device only, not synced: device_id, active_company_id,
                               -- last_backup_at, notifications_asked,
                               -- app_lock_minutes, theme_mode
@@ -408,7 +410,8 @@ risk) and starts the app over with a new provider scope. The restored phone gets
 `device_id`.
 
 Per company: "Exportar solo …" writes the same file format with the active company
-alone. In the snapshot, the other companies' rows and the device settings are deleted
+alone. In the snapshot, the other companies' rows, the device settings and the user's
+own data as a customer (`buyer_profiles`) are deleted
 and the file is vacuumed, so nothing of theirs is left in free pages. Only that
 company's secrets go in the file, and it doesn't count as the last backup. "Importar
 empresas de una copia" opens a company file or a full backup (an older schema is
@@ -542,3 +545,120 @@ the app icon and a manual Release workflow; publishing needs the owner's account
   checks; a SIRE RVIE replacement file only if users ask for it.
 - Multi-device sync through `xhandler-ui` (server + SQLite on xhandler-rust): later; the
   schema is ready (§3.1).
+
+---
+
+## 15. Customer side
+
+Status: phase 1 (§15.1) built; the rest planned. The app serves both sides of a sale: the seller who
+issues and the customer who receives. It stays generic: no design for a single kind of
+business; businesses shape it with presets and toggles (phase 3).
+
+| Topic | Decision |
+|---|---|
+| Shape | One app, two modes: "Mis compras" (customer, always available) and "Mi empresa" (seller, once a company is added). The user switches between them |
+| Onboarding | First launch asks "¿Qué quieres hacer?": *Guardar mis compras* (customer profile), *Emitir comprobantes* (today's company setup) or *Restaurar copia de seguridad*. The other mode can be added later |
+| Platforms | Android and iOS. Desktops (Linux, Windows, macOS) get what fits them: no NFC, and scanning only where a camera is available |
+| Money | Through the stores; not designed yet. The app implements no plans or billing logic for now |
+| Schema | No release yet: new tables go into schema version 1 in place (§3) |
+
+### 15.1 Customer QR (phase 1)
+
+The customer shows a QR with the minimum the invoice needs; the seller scans it to fill
+the customer and issue faster.
+
+```
+XHC1|<tipo doc>|<número>|<nombre o razón social>[|<email>]
+
+XHC1|6|20123456789|MI EMPRESA S.A.C.|compras@miempresa.pe
+XHC1|1|12345678|JUAN PÉREZ
+```
+
+- Open format, published as its own spec ([customer-qr.md](customer-qr.md), CC BY 4.0) so
+  any invoicing software can read it. Plain UTF-8 text separated by `|`, like SUNAT's QR on
+  printed documents. `XHC1` is the format and version; `tipo doc` is SUNAT catalog 06
+  (1 DNI, 4 CE, 6 RUC, 7 pasaporte, A cédula diplomática). No escaping: a `|` or line break
+  in a field becomes a space. Decoders ignore fields after the fifth, for optional ones
+  added later; anything else gets `XHC2`.
+- No address: only the document type, number and name, plus an optional email.
+- The customer keeps one or more profiles ("Mis datos", `buyer_profiles`: DNI, own RUC
+  10, employer's RUC 20) and picks which one to show. Deleting one deletes the row (no
+  soft delete: it's personal data). Dark on white in any theme, large,
+  offline. The app raises the screen's brightness while the QR shows, and restores it on
+  leaving (not on Linux, which the plugin lacks).
+- Built so far: the welcome page offers *Guardar mis compras*, *Emitir comprobantes* and
+  *Restaurar copia de seguridad*. Before any company, the home is "Mis datos" once there
+  is one, with issuing documents, backup, security and appearance in its menu; with a
+  company, "Mis datos" is a page of the company's menu. Switching the home between the
+  two modes comes with the wallet (§15.2). "Mis datos" is in full backups but not in a
+  company's export, nor imported with one (§9).
+- The seller scans from the customer picker ("Escanear QR del cliente") of facturas,
+  boletas, quick sales and percepciones (not retenciones: that party is the supplier), on Android, iOS and macOS (the
+  scanner has no Linux or Windows camera support); guías don't offer it. The app checks
+  the number (RUC check digit, DNI length) and that a factura's customer has a RUC, then
+  fills the invoice.
+  **It never saves QR data in its customer catalog**: the next sale needs the QR again.
+  The issued document carries the customer's document and name, as SUNAT requires.
+- Email: if the QR has one, the invoice is emailed to it after issuing (§8, SMTP);
+  without one, nothing is sent to the customer. The email is only where to send it: it
+  isn't written into the document or its XML. The PDF is the A4 one, and a document
+  still pending at SUNAT goes too (the email says so); a rejected one doesn't. Issuing
+  waits at most 20 s for the send, then says it's still going. The result sheet says whether it
+  was sent, or why not (no company email account, a failed send: resend from the
+  document). The delivery log (`deliveries`) records it as any other email, address
+  included.
+- Packages: `mobile_scanner` (camera; permission texts on iOS and macOS, the camera
+  entitlement on macOS), `barcode_widget` (drawing the QR) and `screen_brightness`.
+
+### 15.2 Customer wallet "Mis compras" (phase 2)
+
+Every receipt of the customer's life, electronic or paper, to track and verify spending.
+
+- **Electronic receipts** are registered by scanning the SUNAT QR printed on any ticket
+  (summary only: RUC, type, series, number, IGV, total, date), by opening a received
+  PDF/XML with the app ("Abrir con…", from email or any chat; no mailbox access), or by
+  NFC / animated QR (phase 4). PDF, XML and CDR are kept when available.
+- **Verification**, within SUNAT's reception deadline (`deadlines.dart`; the app reminds
+  when it passes):
+  - customers with RUC: automatic through SUNAT's *Consulta Integrada de Comprobante de
+    Pago* API with their own API credentials (client_id/secret created in SOL; kept in
+    secure storage). SUNAT answers only for documents that RUC issued or received
+    (estadoCp: 0 no existe, 1 aceptado, 2 anulado, 3 autorizado, 4 no autorizado);
+  - customers with DNI only: no official API. The app verifies SUNAT's signature on the
+    CDR offline when it has it (proves acceptance, not a later voiding) and opens SUNAT's
+    public check page prefilled (the customer solves the captcha). Needs signature
+    *verification* in xsigner (xhandler-rust signs but doesn't verify yet).
+- **Paper receipts**: photo, plus amount, date and RUC read on the device (on-device text
+  recognition, offline) and editable.
+- **Spending**: categories, monthly totals, search, CSV/Excel export (the reports writer, §10).
+- **Warranties and deductions**: warranty expiry reminders (local notifications); receipts
+  that count for the personal 3 UIT deduction are flagged (restaurants and hotels 15 %,
+  professional services and rent 30 %). SUNAT's App Personas already lists deductible
+  electronic boletas issued to a DNI; the wallet adds everything else.
+- Wallet data is part of the encrypted backup (§9).
+
+### 15.3 Seller customization and essentials (phase 3)
+
+- Business-type presets at setup (tienda, restaurante, servicios, transporte, otro) that
+  pre-enable features; every feature can be turned on or off in settings.
+- Optional features: quick sale, guías, reduced IGV for restaurants and hotels (Ley 31556:
+  10.5 % in 2026, 15 % in 2027, §14), direct thermal printing (Bluetooth/Wi-Fi, a short list
+  of tested printers), end-of-day cash count.
+
+### 15.4 Delivery between phones (phase 4)
+
+- **NFC**: the seller's Android phone emulates a tag (host card emulation) with PDF, XML
+  and CDR; the customer taps with Android or iPhone to receive. iPhones can read but not
+  emulate a tag outside the EEA, so an iPhone seller can't offer NFC and an iPhone
+  customer shows the QR instead of sending data by NFC.
+- **Animated QR**: the zipped XML + CDR (about 5–8 KB) shown as a short loop of QR frames
+  the customer's camera reads offline; based on an existing open encoding (Blockchain
+  Commons UR, fountain-coded multi-part QR).
+- Email (§8) stays the channel for customers without the app.
+
+### 15.5 Order
+
+1. Customer QR + seller scan + optional email, and the new onboarding.
+2. Customer wallet.
+3. Seller presets, toggles and essentials.
+4. NFC and animated QR delivery.
